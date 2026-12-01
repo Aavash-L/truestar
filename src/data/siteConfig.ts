@@ -36,7 +36,7 @@ export const siteConfig = {
     happyCustomers: 250,
     fiveStarReviews: 50,
     googleRating: 5.0,
-    googleReviewCount: 42,
+    googleReviewCount: 48,
   },
   licenses: {
     njLicense: "13VH1126880",

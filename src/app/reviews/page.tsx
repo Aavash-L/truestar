@@ -9,7 +9,7 @@ import { buildReviewsSchema } from "@/lib/schema";
 export const metadata: Metadata = {
   title: "Customer Reviews | True Star Contracting LLC",
   description:
-    "5.0 stars across 42 Google reviews. Read what North Jersey homeowners and property managers say about True Star Contracting's demolition, asbestos removal, and mold remediation work.",
+    `${siteConfig.stats.googleRating.toFixed(1)} stars across ${siteConfig.stats.googleReviewCount} Google reviews. Read what North Jersey homeowners and property managers say about True Star Contracting's demolition, asbestos removal, and mold remediation work.`,
   alternates: { canonical: "/reviews" },
 };
 

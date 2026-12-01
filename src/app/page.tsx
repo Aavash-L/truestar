@@ -300,7 +300,7 @@ export default function HomePage() {
                 rel="noopener noreferrer"
                 className="hover:text-[var(--brand-red)] transition-colors"
               >
-                · 42 reviews on Google
+                · {siteConfig.stats.googleReviewCount} reviews on Google
               </a>
             </div>
           </div>
@@ -314,7 +314,7 @@ export default function HomePage() {
               href="/reviews"
               className="inline-flex items-center gap-1.5 font-semibold text-[var(--brand-red)] hover:gap-3 transition-all"
             >
-              Read all 42 reviews <ChevronRight size={16} />
+              Read all {siteConfig.stats.googleReviewCount} reviews <ChevronRight size={16} />
             </Link>
             <span className="hidden sm:inline text-[var(--muted)]">·</span>
             <a
