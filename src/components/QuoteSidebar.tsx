@@ -1,4 +1,7 @@
 "use client";
+import { RecaptchaNotice } from "@/components/RecaptchaNotice";
+import { Honeypot, readHoneypot } from "@/components/Honeypot";
+import { getRecaptchaToken } from "@/lib/recaptchaClient";
 import { useState, useEffect } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -148,13 +151,14 @@ export function QuoteSidebar({ prefillService }: Props) {
     }
   }, [category, prevCategory, setValue]);
 
-  const onSubmit = async (data: FormValues) => {
+  const onSubmit = async (data: FormValues, event?: React.BaseSyntheticEvent) => {
     setSubmitError(null);
     try {
+      const recaptchaToken = await getRecaptchaToken("quote");
       const res = await fetch("/api/quote", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+        body: JSON.stringify({ ...data, recaptchaToken, website: readHoneypot(event?.target) }),
       });
       const json = await res.json();
       if (!json.ok) throw new Error(json.error ?? "Failed");
@@ -199,7 +203,8 @@ export function QuoteSidebar({ prefillService }: Props) {
             {submittedType ? `${submittedType} ` : ""}project.
           </div>
         ) : (
-          <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-3">
+          <form onSubmit={handleSubmit(onSubmit)} noValidate className="relative space-y-3">
+            <Honeypot />
             {/* Name */}
             <div>
               <input
@@ -348,6 +353,7 @@ export function QuoteSidebar({ prefillService }: Props) {
               <Phone size={15} />
               Call {siteConfig.phone.display}
             </a>
+            <RecaptchaNotice />
           </form>
         )}
       </div>

@@ -1,4 +1,6 @@
 "use client";
+import { RecaptchaNotice } from "@/components/RecaptchaNotice";
+import { Honeypot, readHoneypot } from "@/components/Honeypot";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -60,7 +62,7 @@ export function EstimateForm() {
     setEmailSuggestion(null);
   };
 
-  const onSubmit = async (data: FormValues) => {
+  const onSubmit = async (data: FormValues, event?: React.BaseSyntheticEvent) => {
     setError(null);
     if (!address.trim()) {
       setAddressError("Property address is required");
@@ -80,7 +82,7 @@ export function EstimateForm() {
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...data, address, recaptchaToken }),
+        body: JSON.stringify({ ...data, address, recaptchaToken, website: readHoneypot(event?.target) }),
       });
       if (!res.ok) throw new Error("Failed to submit");
       trackEvent("generate_lead");
@@ -110,7 +112,8 @@ export function EstimateForm() {
   const errorClass = "text-[var(--brand-red)] text-xs mt-1";
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="relative space-y-5">
+      <Honeypot />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <div>
           <label htmlFor="name" className={labelClass}>Full Name *</label>
@@ -222,6 +225,7 @@ export function EstimateForm() {
       <p className="text-xs text-[var(--muted)] text-center">
         By submitting this form, you agree to be contacted by True Star Contracting LLC regarding your estimate request.
       </p>
+      <RecaptchaNotice />
     </form>
   );
 }

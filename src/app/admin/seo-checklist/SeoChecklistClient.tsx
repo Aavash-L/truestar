@@ -8,18 +8,15 @@ type Props = {
   grantAccess?: boolean;
 };
 
-export function SeoChecklistClient({ checklist, grantAccess }: Props) {
+export function SeoChecklistClient({ checklist }: Props) {
   const [checked, setChecked] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
-    if (grantAccess) {
-      document.cookie = "seo_access=truestar2026; path=/; max-age=86400";
-    }
     try {
       const stored = localStorage.getItem("seo_checklist");
       if (stored) setChecked(JSON.parse(stored));
     } catch {}
-  }, [grantAccess]);
+  }, []);
 
   const toggle = (id: string) => {
     const next = { ...checked, [id]: !checked[id] };

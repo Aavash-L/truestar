@@ -139,6 +139,8 @@ export function Footer() {
             <Link href="/contact" className="hover:text-white transition-colors">Contact</Link>
             <Link href="/about" className="hover:text-white transition-colors">About</Link>
             <Link href="/estimate" className="hover:text-white transition-colors">Free Estimate</Link>
+            <Link href="/privacy" className="hover:text-white transition-colors">Privacy</Link>
+            <Link href="/terms" className="hover:text-white transition-colors">Terms</Link>
             <a
               href={siteConfig.social.instagram}
               target="_blank"

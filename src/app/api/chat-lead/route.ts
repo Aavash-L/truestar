@@ -1,36 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { Resend } from "resend";
+import { clientIp, escapeHtml, forbidden, NAME_RE, PHONE_RE, rateLimit, sameOrigin, tooMany, verifyRecaptcha } from "@/lib/security";
 
+const ROUTE = "chat";
 const schema = z.object({
-  name: z.string().min(2, "Name required"),
-  phone: z.string().min(10, "Valid phone required"),
-  message: z.string().min(1, "Message required"),
+  name: z.string().trim().min(2, "Name required").max(80).regex(NAME_RE),
+  phone: z.string().trim().regex(PHONE_RE, "Valid phone required"),
+  message: z.string().trim().min(1, "Message required").max(2000),
   consent: z.boolean(),
-  pageUrl: z.string().optional(),
+  pageUrl: z.string().max(300).optional(),
+  website: z.string().max(0).optional(), // honeypot
 });
 
-const rateMap = new Map<string, { count: number; resetAt: number }>();
-const RATE_LIMIT = 5;
-const RATE_WINDOW = 60 * 60 * 1000;
-
-function checkRateLimit(ip: string): boolean {
-  const now = Date.now();
-  const record = rateMap.get(ip);
-  if (!record || now > record.resetAt) {
-    rateMap.set(ip, { count: 1, resetAt: now + RATE_WINDOW });
-    return true;
-  }
-  if (record.count >= RATE_LIMIT) return false;
-  record.count++;
-  return true;
-}
 
 export async function POST(req: NextRequest) {
-  const ip = req.headers.get("x-forwarded-for") ?? req.headers.get("x-real-ip") ?? "unknown";
-  if (!checkRateLimit(ip)) {
-    return NextResponse.json({ ok: false, error: "Too many requests" }, { status: 429 });
-  }
+  if (!sameOrigin(req)) return forbidden();
+  const ip = clientIp(req);
+  const rl = rateLimit(`${ROUTE}:${ip}`, 5, 60 * 60 * 1000);
+  if (!rl.ok) return tooMany(rl.retryAfter);
 
   let body: z.infer<typeof schema>;
   try {
@@ -44,7 +32,6 @@ export async function POST(req: NextRequest) {
   const toEmail = process.env.CONTACT_TO_EMAIL ?? "info@truestarcontracting.com";
 
   if (!apiKey) {
-    console.log("[Chat Lead]", body);
     return NextResponse.json({ ok: true });
   }
 
@@ -56,12 +43,12 @@ export async function POST(req: NextRequest) {
   const html = `
     <h2>Chat Widget Lead</h2>
     <table cellpadding="8" border="1" style="border-collapse:collapse">
-      <tr><th>Name</th><td>${body.name}</td></tr>
-      <tr><th>Phone</th><td>${body.phone}</td></tr>
-      <tr><th>Message</th><td>${body.message}</td></tr>
-      <tr><th>Page URL</th><td>${body.pageUrl ?? "—"}</td></tr>
+      <tr><th>Name</th><td>${escapeHtml(body.name)}</td></tr>
+      <tr><th>Phone</th><td>${escapeHtml(body.phone)}</td></tr>
+      <tr><th>Message</th><td>${escapeHtml(body.message)}</td></tr>
+      <tr><th>Page URL</th><td>${body.pageUrl ? escapeHtml(body.pageUrl) : "—"}</td></tr>
       <tr><th>Submitted</th><td>${timestamp} ET</td></tr>
-      <tr><th>User Agent</th><td>${ua}</td></tr>
+      <tr><th>User Agent</th><td>${escapeHtml(ua)}</td></tr>
     </table>
   `;
 

@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { SeoChecklistClient } from "./SeoChecklistClient";
 import { seoChecklist } from "@/data/seo-checklist";
+import { hasValidAccess, SEO_COOKIE } from "@/lib/adminAccess";
 
 export const metadata: Metadata = {
   title: "SEO Checklist | Admin",
@@ -15,18 +16,11 @@ export default async function SeoChecklistPage({
   searchParams: Promise<{ key?: string }>;
 }) {
   const params = await searchParams;
+  // Old ?key= links go through the access route, which sets a signed httpOnly cookie.
+  if (params.key) redirect(`/api/admin/seo-access?key=${encodeURIComponent(params.key)}`);
+
   const cookieStore = await cookies();
-  const accessKey = params.key;
-
-  // Grant access if key is correct
-  if (accessKey === "truestar2026") {
-    // Cookie setting is handled client-side to avoid blocking
-    return <SeoChecklistClient checklist={seoChecklist} grantAccess />;
-  }
-
-  // Check cookie
-  const hasAccess = cookieStore.get("seo_access")?.value === "truestar2026";
-  if (!hasAccess) {
+  if (!(await hasValidAccess(cookieStore.get(SEO_COOKIE)?.value))) {
     redirect("/");
   }
 

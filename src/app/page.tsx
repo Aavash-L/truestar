@@ -10,6 +10,13 @@ import { CountUp } from "@/components/ui/CountUp";
 import { FAQAccordion } from "@/components/ui/FAQAccordion";
 import { ReviewCard } from "@/components/ui/ReviewCard";
 import { buildFaqSchema } from "@/lib/schema";
+import Image from "next/image";
+import { LicenseTicker } from "@/components/home/LicenseTicker";
+import { ProcessSteps } from "@/components/home/ProcessSteps";
+import { BeforeAfterSlider } from "@/components/ui/BeforeAfterSlider";
+import { servicePhotos } from "@/data/servicePhotos";
+
+const HEADLINE = ["Licensed", "Demolition", "&", "Asbestos", "Removal", "Done", "Right."];
 
 export const metadata: Metadata = {
   title: "True Star Contracting LLC | Demolition & Asbestos Removal North Jersey",
@@ -57,8 +64,9 @@ export default function HomePage() {
           muted
           loop
           playsInline
-          preload="auto"
-          poster="/images/Jobs/garage-demolition.jpg"
+          preload="metadata"
+          aria-hidden="true"
+          poster="/images/web/garage-demolition.jpg"
         >
           <source src="/videos/hero.mp4" type="video/mp4" />
         </video>
@@ -68,7 +76,8 @@ export default function HomePage() {
 
         {/* Content */}
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-          <p className="text-[var(--brand-red)] text-xs sm:text-sm font-bold uppercase tracking-widest mb-4">
+          <p className="hero-fade mb-5 inline-flex items-center gap-2 rounded-full bg-[var(--brand-red)] px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-widest text-white shadow-lg sm:text-xs" style={{ ["--delay" as string]: ".05s" }}>
+            <span className="h-1.5 w-1.5 rounded-full bg-white" aria-hidden="true" />
             Licensed &amp; Insured · NJ + NY · 25+ Years
           </p>
 
@@ -76,14 +85,18 @@ export default function HomePage() {
             className="font-display font-extrabold text-white mb-8 leading-[1.05] text-balance"
             style={{ fontSize: "clamp(2.75rem, 6.5vw, 5.5rem)" }}
           >
-            Licensed Demolition &amp;{" "}
-            <br className="hidden sm:block" />
-            Asbestos Removal{" "}
-            <br className="hidden sm:block" />
-            Done Right.
+            <span className="sr-only">Licensed Demolition &amp; Asbestos Removal Done Right.</span>
+            <span aria-hidden="true">
+              {HEADLINE.map((w, i) => (
+                <span key={w + i}>
+                  <span className={`slam ${w === "Right." ? "text-[var(--brand-red)]" : ""}`} style={{ ["--d" as string]: i }}>{w}</span>
+                  {(i === 1 || i === 4) ? <br className="hidden sm:block" /> : " "}
+                </span>
+              ))}
+            </span>
           </h1>
 
-          <div className="flex flex-col sm:flex-row gap-3 mb-8">
+          <div className="hero-fade flex flex-col sm:flex-row gap-3 mb-8" style={{ ["--delay" as string]: ".85s" }}>
             <a
               href={siteConfig.phone.href}
               className="inline-flex items-center justify-center gap-2 bg-white text-[var(--ink)] px-7 py-4 font-bold text-base sm:text-lg hover:bg-gray-100 transition-colors rounded-full"
@@ -93,17 +106,17 @@ export default function HomePage() {
             </a>
             <Link
               href="/estimate"
-              className="inline-flex items-center justify-center gap-2 bg-[var(--brand-red)] text-white px-7 py-4 font-bold text-base sm:text-lg hover:bg-red-700 transition-colors rounded-full"
+              className="shine inline-flex items-center justify-center gap-2 bg-[var(--brand-red)] text-white px-7 py-4 font-bold text-base sm:text-lg hover:bg-red-700 transition-colors rounded-full"
             >
               Get a Free Estimate
             </Link>
           </div>
 
           {/* Trust row */}
-          <div className="flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-white/65">
+          <div className="hero-fade flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-white/75" style={{ ["--delay" as string]: "1.05s" }}>
             <span className="flex items-center gap-1.5">
               <Star size={13} className="text-yellow-400 fill-yellow-400" />
-              5.0 Google · 42 reviews
+              {siteConfig.stats.googleRating.toFixed(1)} Google · {siteConfig.stats.googleReviewCount} reviews
             </span>
             <span className="hidden sm:block opacity-40">|</span>
             <span className="flex items-center gap-1.5">
@@ -117,6 +130,8 @@ export default function HomePage() {
           </div>
         </div>
 
+        <div className="hazard-band absolute inset-x-0 bottom-0 h-2" aria-hidden="true" />
+
         {/* Scroll indicator */}
         <ChevronDown
           size={32}
@@ -125,37 +140,14 @@ export default function HomePage() {
         />
       </section>
 
-      {/* ── TRUST STRIP ──────────────────────────────────────────────────── */}
-      <section className="bg-[var(--paper)] border-b border-[var(--line)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-2 text-xs sm:text-sm text-[var(--muted)]">
-            <span className="flex items-center gap-1.5">
-              <CheckCircle size={14} className="text-green-600" />
-              NJ License: {siteConfig.licenses.njLicense}
-            </span>
-            <span className="hidden sm:block text-[var(--line)]">|</span>
-            <span className="flex items-center gap-1.5">
-              <CheckCircle size={14} className="text-green-600" />
-              NJ DOL Certified
-            </span>
-            <span className="hidden sm:block text-[var(--line)]">|</span>
-            <span className="flex items-center gap-1.5">
-              <CheckCircle size={14} className="text-green-600" />
-              Fully Insured
-            </span>
-            <span className="hidden sm:block text-[var(--line)]">|</span>
-            <span className="flex items-center gap-1.5">
-              <CheckCircle size={14} className="text-green-600" />
-              Family Owned
-            </span>
-          </div>
-        </div>
-      </section>
+      {/* ── CREDENTIALS TICKER ───────────────────────────────────────────── */}
+      <LicenseTicker />
 
       {/* ── SERVICES ─────────────────────────────────────────────────────── */}
       <section className="bg-[var(--paper)] py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="mb-12">
+          <div className="mb-12" data-reveal>
+            <p className="mb-3 text-xs font-bold uppercase tracking-widest text-[var(--brand-red)]">Services</p>
             <h2
               className="font-display font-bold text-[var(--ink)] mb-4 text-balance"
               style={{ fontSize: "clamp(2rem, 4vw, 3rem)" }}
@@ -167,33 +159,35 @@ export default function HomePage() {
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {services.map((service) => {
-              const visual = serviceVisuals[service.slug];
-              const Icon = visual?.Icon ?? Hammer;
+            {services.map((service, idx) => {
+              const photo = servicePhotos[service.slug];
               return (
                 <Link
                   key={service.slug}
                   href={`/services/${service.slug}`}
-                  className="group border border-[var(--line)] bg-white flex flex-col hover:border-[var(--ink)] hover:-translate-y-1 transition-all duration-200 shadow-sm hover:shadow-md"
+                  data-reveal
+                  data-reveal-delay={String(idx + 1)}
+                  className="svc-card group relative flex flex-col overflow-hidden border border-[var(--line)] bg-white shadow-sm transition-shadow duration-300 hover:shadow-xl"
                 >
-                  {/* Card image area — styled placeholder until real photos arrive */}
-                  <div className={`aspect-video bg-gradient-to-br ${visual?.accent ?? "from-[var(--ink-2)] to-[var(--ink)]"} relative overflow-hidden flex items-center justify-center`}>
-                    <Icon
-                      size={80}
-                      className="text-white/10 absolute group-hover:scale-110 transition-transform duration-500"
-                    />
-                    <span className="relative text-[var(--brand-red)] text-xs font-bold uppercase tracking-widest">
+                  <div className="svc-photo relative aspect-[4/3] overflow-hidden bg-[var(--ink)]">
+                    {photo && (
+                      <Image src={photo.src} alt={photo.alt} fill sizes="(min-width: 768px) 33vw, 100vw" className="svc-img object-cover" />
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+                    <span className="absolute left-4 top-4 font-display text-sm font-black text-white/90">0{idx + 1}</span>
+                    <span className="absolute bottom-4 left-4 rounded-full bg-[var(--brand-red)] px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-white">
                       {service.shortName}
                     </span>
                   </div>
-                  <div className="p-6 flex flex-col flex-1">
-                    <h3 className="font-bold text-[var(--ink)] text-xl mb-2 group-hover:text-[var(--brand-red)] transition-colors">
+                  <div className="relative flex flex-1 flex-col p-6">
+                    <span className="svc-sweep absolute inset-0 bg-[var(--ink)]" aria-hidden="true" />
+                    <h3 className="relative mb-2 text-xl font-bold text-[var(--ink)] transition-colors duration-300 group-hover:text-white">
                       {service.name}
                     </h3>
-                    <p className="text-[var(--muted)] text-sm leading-relaxed flex-1 mb-4">
+                    <p className="relative mb-4 flex-1 text-sm leading-relaxed text-[var(--muted)] transition-colors duration-300 group-hover:text-white/75">
                       {service.shortDescription}
                     </p>
-                    <span className="inline-flex items-center gap-1 text-sm font-bold text-[var(--brand-red)] group-hover:gap-2 transition-all">
+                    <span className="relative inline-flex items-center gap-1 text-sm font-bold text-[var(--brand-red)] transition-all group-hover:gap-2">
                       Learn more <ChevronRight size={14} />
                     </span>
                   </div>
@@ -203,6 +197,35 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* ── BEFORE / AFTER ───────────────────────────────────────────────── */}
+      <section className="bg-[var(--ink)] py-20 sm:py-24">
+        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-[1fr_1.4fr] lg:px-8">
+          <div data-reveal>
+            <p className="mb-3 text-xs font-bold uppercase tracking-widest text-[var(--brand-red)]">Real job · North Jersey</p>
+            <h2 className="mb-4 font-display font-bold leading-[1.1] text-white text-balance" style={{ fontSize: "clamp(2rem, 4vw, 3rem)" }}>
+              Drag to see the difference.
+            </h2>
+            <p className="max-w-md text-white/70">
+              A collapsed deck torn out, hauled away and the yard left clear. These are our own photos from the job, not stock.
+            </p>
+            <Link href="/gallery" className="mt-6 inline-flex items-center gap-1 font-bold text-white underline decoration-[var(--brand-red)] decoration-2 underline-offset-4 hover:text-[var(--brand-red)]">
+              See more of our work <ChevronRight size={16} />
+            </Link>
+          </div>
+          <div data-reveal data-reveal-delay="1">
+            <BeforeAfterSlider
+              beforeSrc="/images/web/before-deck-demolition.jpg"
+              afterSrc="/images/web/after-deck-demolition.jpg"
+              beforeAlt="Collapsed wooden deck before demolition"
+              afterAlt="The same yard after the deck was removed and cleared"
+              caption="Deck demolition: before and after"
+            />
+          </div>
+        </div>
+      </section>
+
+      <ProcessSteps />
 
       {/* ── WHY TRUE STAR ────────────────────────────────────────────────── */}
       <section className="bg-[var(--ink)] py-20">
@@ -220,7 +243,7 @@ export default function HomePage() {
               { num: "03", heading: "24-Hour Estimate Response", body: "We visit the property, assess the scope, and give you a written estimate within 24 hours of your call. No runaround, no price guessing." },
               { num: "04", heading: "Family Owned, Locally Run", body: "We're based in North Arlington and we work across the region. When neighbors search for demolition contractors near me or asbestos removal near me in Bergen or Hudson County, they find us — because we know the towns, the permit offices, and the building stock." },
             ].map(({ num, heading, body }) => (
-              <div key={num} className="flex gap-6">
+              <div key={num} className="flex gap-6" data-reveal data-reveal-delay={String((Number(num) - 1) % 2 + 1)}>
                 <div className="text-[var(--brand-red)] font-black font-display text-4xl leading-none flex-shrink-0 w-12">
                   {num}
                 </div>
@@ -241,7 +264,7 @@ export default function HomePage() {
             {[
               { target: 150, suffix: "+", label: "Projects Completed" },
               { target: 250, suffix: "+", label: "Satisfied Customers" },
-              { target: 50,  suffix: "+", label: "5-Star Reviews" },
+              { target: siteConfig.stats.googleReviewCount, suffix: "", label: "5-Star Google Reviews" },
             ].map(({ target, suffix, label }) => (
               <div key={label}>
                 <div className="font-display font-black text-white mb-1" style={{ fontSize: "clamp(2.5rem, 5vw, 4rem)" }}>

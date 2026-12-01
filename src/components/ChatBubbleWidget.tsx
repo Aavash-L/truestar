@@ -1,4 +1,5 @@
 "use client";
+import { Honeypot, readHoneypot } from "@/components/Honeypot";
 import { useState, useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { MessageCircle, X, ArrowRight } from "lucide-react";
@@ -50,7 +51,7 @@ function ChatPanel({ onClose, onSuccess }: { onClose: () => void; onSuccess: () 
       const res = await fetch("/api/chat-lead", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, phone, message, consent, pageUrl: window.location.href }),
+        body: JSON.stringify({ name, phone, message, consent, pageUrl: window.location.href, website: readHoneypot(e.target) }),
       });
       const data = await res.json();
       if (!data.ok) throw new Error(data.error ?? "Failed");
@@ -97,7 +98,8 @@ function ChatPanel({ onClose, onSuccess }: { onClose: () => void; onSuccess: () 
             <strong>Thanks!</strong> Mateo will text or call you within 1 business hour.
           </div>
         ) : (
-          <form onSubmit={handleSubmit} noValidate className="space-y-3">
+          <form onSubmit={handleSubmit} noValidate className="relative space-y-3">
+            <Honeypot />
             <div>
               <input type="text" placeholder="Name *" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className={inputClass} />
               {fieldErrors.name && <p className="text-[var(--brand-red)] text-xs mt-1">{fieldErrors.name}</p>}
@@ -150,6 +152,15 @@ function ChatPanel({ onClose, onSuccess }: { onClose: () => void; onSuccess: () 
 export function ChatBubbleWidget() {
   const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
+  // On phones the hero already has Call + Estimate buttons, so the bubble waits until you scroll past it.
+  const [pastHero, setPastHero] = useState(true);
+  useEffect(() => {
+    if (!window.matchMedia("(max-width: 767px)").matches) return;
+    const check = () => setPastHero(window.scrollY > window.innerHeight * 0.6);
+    check();
+    window.addEventListener("scroll", check, { passive: true });
+    return () => window.removeEventListener("scroll", check);
+  }, []);
   const [sessionState, setSessionState] = useState<"submitted" | "dismissed" | "fresh">("fresh");
   const [panelOpen, setPanelOpen] = useState(false);
   const [panelEverOpened, setPanelEverOpened] = useState(false);
@@ -166,7 +177,9 @@ export function ChatBubbleWidget() {
     setMounted(true);
     if (state === "fresh") {
       const t1 = setTimeout(() => setPulse(true), 1200);
-      const t2 = setTimeout(() => setShowGreeting(true), 3000);
+      // Give people time to read the page first; on phones only the bubble pulses (no popup over the hero).
+      const isPhone = window.matchMedia("(max-width: 767px)").matches;
+      const t2 = isPhone ? undefined : setTimeout(() => setShowGreeting(true), 12000);
       return () => { clearTimeout(t1); clearTimeout(t2); };
     }
   }, []);
@@ -209,6 +222,7 @@ export function ChatBubbleWidget() {
   const handleSuccess = () => setSessionState("submitted");
 
   if (!mounted || excluded || sessionState === "submitted") return null;
+  if (!pastHero && !panelOpen) return null;
 
   return (
     <div

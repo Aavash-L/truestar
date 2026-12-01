@@ -45,7 +45,7 @@ export function BeforeAfterSlider({ beforeSrc, afterSrc, beforeAlt, afterAlt, ca
         {/* After image (base) */}
         <div className="absolute inset-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={afterSrc} alt={afterAlt} className="w-full h-full object-cover" draggable={false} />
+          <img src={afterSrc} alt={afterAlt} className="w-full h-full object-cover" draggable={false} loading="lazy" decoding="async" />
         </div>
 
         {/* Before image (clipped) */}

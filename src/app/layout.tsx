@@ -8,6 +8,8 @@ import { StickyMobileBar } from "@/components/layout/StickyMobileBar";
 import { buildLocalBusinessSchema } from "@/lib/schema";
 import { siteConfig } from "@/data/siteConfig";
 import { ChatBubbleWidget } from "@/components/ChatBubbleWidget";
+import { CookieConsent } from "@/components/CookieConsent";
+import { RevealObserver } from "@/components/motion/RevealObserver";
 import { PhoneTapTracker } from "@/components/PhoneTapTracker";
 
 const tagId = process.env.NEXT_PUBLIC_GOOGLE_TAG_ID;
@@ -66,6 +68,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               {`
                 window.dataLayer = window.dataLayer || [];
                 function gtag(){dataLayer.push(arguments);}
+                // Consent Mode: no analytics or ad cookies until the visitor accepts.
+                var c = null; try { c = localStorage.getItem('ts-consent'); } catch (e) {}
+                gtag('consent', 'default', {
+                  analytics_storage: c === 'granted' ? 'granted' : 'denied',
+                  ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
+                });
                 gtag('js', new Date());
                 gtag('config', '${tagId}');
               `}
@@ -89,6 +97,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <StickyMobileBar />
         <ChatBubbleWidget />
         <PhoneTapTracker />
+        <RevealObserver />
+        {tagId && <CookieConsent />}
       </body>
     </html>
   );
