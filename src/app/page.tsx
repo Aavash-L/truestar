@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/metadata";
 import Link from "next/link";
-import { Phone, Shield, Star, CheckCircle, ChevronRight, ChevronDown, Hammer, Wind, Droplets } from "lucide-react";
+import { Phone, Shield, Star, ChevronRight, ChevronDown } from "lucide-react";
 import { siteConfig } from "@/data/siteConfig";
 import { services } from "@/data/services";
 import { towns } from "@/data/towns";
@@ -19,12 +20,13 @@ import { servicePhotos } from "@/data/servicePhotos";
 
 const HEADLINE = ["Licensed", "Demolition", "&", "Asbestos", "Removal", "Done", "Right."];
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "True Star Contracting LLC | Demolition & Asbestos Removal North Jersey",
   description:
     "Licensed demolition, asbestos removal & mold remediation near me in North Jersey. True Star serves 60 towns across Bergen, Hudson & Essex counties. 25+ years, 5.0 Google rating. Call (908) 402-0192.",
-  alternates: { canonical: "/" },
-};
+  path: "/",
+  absolute: true,
+});
 
 const countyGroups: { county: string }[] = [
   { county: "Bergen" },
@@ -35,13 +37,6 @@ const countyGroups: { county: string }[] = [
 ];
 
 const featuredReviews = reviews.slice(0, 6);
-
-// Icon + accent color per service card
-const serviceVisuals: Record<string, { Icon: React.ElementType; accent: string }> = {
-  "demolition":       { Icon: Hammer,   accent: "from-red-950/80 to-[var(--ink)]" },
-  "asbestos-removal": { Icon: Wind,     accent: "from-slate-800 to-[var(--ink)]" },
-  "mold-remediation": { Icon: Droplets, accent: "from-emerald-950/80 to-[var(--ink)]" },
-};
 
 export default function HomePage() {
   const faqSchema = buildFaqSchema(globalFaqs);

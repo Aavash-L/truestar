@@ -1,16 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { sendEmail, sendFailure } from "@/lib/email";
-import { clientIp, escapeHtml, forbidden, NAME_RE, PHONE_RE, rateLimit, sameOrigin, tooMany, verifyRecaptcha } from "@/lib/security";
+import { clientIp, escapeHtml, forbidden, honeypotTripped, invalidForm, rateLimit, readJsonBody, sameOrigin, tooMany } from "@/lib/security";
+import { nameField, phoneFieldNormalized } from "@/lib/validation";
 
 const ROUTE = "chat";
 const schema = z.object({
-  name: z.string().trim().min(2, "Name required").max(80).regex(NAME_RE, "Enter your name using letters only"),
-  phone: z.string().trim().regex(PHONE_RE, "Valid phone required"),
-  message: z.string().trim().min(1, "Message required").max(2000),
+  name: nameField,
+  phone: phoneFieldNormalized,
+  message: z.string().trim().min(1, "Tell us what you need help with.").max(2000, "Keep your message under 2,000 characters."),
   consent: z.boolean(),
   pageUrl: z.string().max(300).optional(),
-  website: z.string().max(0).optional(), // honeypot
 });
 
 
@@ -20,12 +20,11 @@ export async function POST(req: NextRequest) {
   const rl = rateLimit(`${ROUTE}:${ip}`, 5, 60 * 60 * 1000);
   if (!rl.ok) return tooMany(rl.retryAfter);
 
-  let body: z.infer<typeof schema>;
-  try {
-    body = schema.parse(await req.json());
-  } catch {
-    return NextResponse.json({ ok: false, error: "Invalid form data" }, { status: 400 });
-  }
+  const raw = await readJsonBody(req);
+  if (honeypotTripped(raw)) return NextResponse.json({ ok: true });
+  const parsed = schema.safeParse(raw ?? {});
+  if (!parsed.success) return invalidForm(parsed.error);
+  const body = parsed.data;
 
   const fromEmail = process.env.CONTACT_FROM_EMAIL ?? "noreply@truestarcontracting.com";
   const toEmail = process.env.CONTACT_TO_EMAIL ?? "info@truestarcontracting.com";

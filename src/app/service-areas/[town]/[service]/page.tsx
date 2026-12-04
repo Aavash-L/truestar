@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Phone, ChevronRight } from "lucide-react";
@@ -40,11 +41,11 @@ export async function generateMetadata({
   const service = services.find((s) => s.slug === serviceSlug);
   if (!town || !service) return {};
 
-  return {
-    title: `${service.name} in ${town.name}, NJ | True Star Contracting`,
+  return pageMetadata({
+    title: `${service.name} in ${town.name}, NJ`,
     description: `Licensed ${service.name.toLowerCase()} in ${town.name}, NJ (${town.zipCodes.join(", ")}). 25+ years experience, NJ DOL certified. Call (908) 402-0192 for a free estimate.`,
-    alternates: { canonical: `/service-areas/${town.slug}/${service.slug}` },
-  };
+    path: `/service-areas/${town.slug}/${service.slug}`,
+  });
 }
 
 export default async function TownServicePage({

@@ -22,7 +22,8 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# sitemap (generated at build)
+# robots.txt and sitemap.xml come from src/app/robots.ts and src/app/sitemap.ts;
+# never put static copies in public/ (they conflict and return 500).
 public/sitemap*.xml
 public/robots.txt
 

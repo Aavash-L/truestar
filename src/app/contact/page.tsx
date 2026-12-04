@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/metadata";
 import { Phone, Mail, MapPin, Clock } from "lucide-react";
 import { siteConfig } from "@/data/siteConfig";
 import { EstimateForm } from "@/components/forms/EstimateForm";
 import { CopyEmail } from "@/components/CopyEmail";
 
-export const metadata: Metadata = {
-  title: "Contact Us | True Star Contracting LLC",
+export const metadata: Metadata = pageMetadata({
+  title: "Contact Us",
   description:
     "Contact True Star Contracting LLC for demolition, asbestos removal, or mold remediation in North Jersey. Call (908) 402-0192 or use our contact form.",
-  alternates: { canonical: "/contact" },
-};
+  path: "/contact",
+});
 
 export default function ContactPage() {
   return (

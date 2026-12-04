@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Phone, ChevronRight } from "lucide-react";
@@ -33,13 +34,13 @@ export async function generateMetadata({
       "Need mold remediation near me in North Jersey? True Star finds the source, removes mold properly, and provides written clearance documentation. 60 towns served. Call (908) 402-0192.",
   };
 
-  return {
-    title: `${service.name} in New Jersey | True Star Contracting LLC`,
+  return pageMetadata({
+    title: `${service.name} in New Jersey`,
     description:
       metaDescriptions[service.slug] ??
       `${service.shortDescription} Serving 60 towns in North Jersey. Call (908) 402-0192 for a free estimate. Licensed & insured.`,
-    alternates: { canonical: `/services/${service.slug}` },
-  };
+    path: `/services/${service.slug}`,
+  });
 }
 
 export default async function ServicePage({

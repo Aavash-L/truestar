@@ -1,19 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { sendEmail, sendFailure } from "@/lib/email";
-import { clientIp, escapeHtml, forbidden, NAME_RE, PHONE_RE, rateLimit, sameOrigin, tooMany, verifyRecaptcha } from "@/lib/security";
+import { clientIp, escapeHtml, forbidden, honeypotTripped, invalidForm, rateLimit, readJsonBody, sameOrigin, tooMany, verifyRecaptcha } from "@/lib/security";
+import { emailField, nameField, phoneFieldNormalized } from "@/lib/validation";
 
 const ROUTE = "quote";
 const schema = z.object({
-  name: z.string().trim().min(2).max(80).regex(NAME_RE, "Enter your name using letters only"),
-  phone: z.string().trim().regex(PHONE_RE),
-  email: z.string().trim().max(120).email(),
-  address: z.string().trim().min(5).max(200),
-  category: z.enum(["residential", "commercial", "specialty", "other"]),
-  serviceType: z.string().min(1).max(80),
-  notes: z.string().trim().max(2000).optional(),
+  name: nameField,
+  phone: phoneFieldNormalized,
+  email: emailField,
+  address: z.string().trim().min(5, "Enter the property address.").max(200, "Keep the address under 200 characters."),
+  category: z.enum(["residential", "commercial", "specialty", "other"], { message: "Choose a service category." }),
+  serviceType: z.string().trim().min(1, "Choose or describe the service you need.").max(80, "Keep this under 80 characters."),
+  notes: z.string().trim().max(2000, "Keep notes under 2,000 characters.").optional(),
   recaptchaToken: z.string().max(4000).optional(),
-  website: z.string().max(0).optional(), // honeypot
 });
 
 
@@ -36,12 +36,11 @@ export async function POST(req: NextRequest) {
   const rl = rateLimit(`${ROUTE}:${ip}`, 5, 60 * 60 * 1000);
   if (!rl.ok) return tooMany(rl.retryAfter);
 
-  let body: z.infer<typeof schema>;
-  try {
-    body = schema.parse(await req.json());
-  } catch {
-    return NextResponse.json({ ok: false, error: "Invalid form data" }, { status: 400 });
-  }
+  const raw = await readJsonBody(req);
+  if (honeypotTripped(raw)) return NextResponse.json({ ok: true });
+  const parsed = schema.safeParse(raw ?? {});
+  if (!parsed.success) return invalidForm(parsed.error);
+  const body = parsed.data;
 
   if (!(await verifyRecaptcha(body.recaptchaToken, ip))) {
     return NextResponse.json({ ok: false, error: "Failed verification" }, { status: 400 });

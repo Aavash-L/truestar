@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/metadata";
 import Link from "next/link";
 import { towns } from "@/data/towns";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { StateSwitcher } from "@/components/StateSwitcher";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Service Areas | North Jersey Demolition & Asbestos Removal",
   description:
     "True Star Contracting serves 60 towns across Bergen, Hudson, Essex, Passaic, and Middlesex counties in North Jersey. Find your town and get a free estimate.",
-  alternates: { canonical: "/service-areas" },
-};
+  path: "/service-areas",
+});
 
 const counties = ["Bergen", "Hudson", "Essex", "Passaic", "Middlesex"] as const;
 

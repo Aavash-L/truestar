@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { CheckCircle, Circle, ExternalLink } from "lucide-react";
 import type { ChecklistCategory } from "@/data/seo-checklist";
 
@@ -8,21 +8,34 @@ type Props = {
   grantAccess?: boolean;
 };
 
-export function SeoChecklistClient({ checklist }: Props) {
-  const [checked, setChecked] = useState<Record<string, boolean>>({});
+const STORAGE_KEY = "seo_checklist";
+const noopSubscribe = () => () => {};
+function readStored(): string {
+  try {
+    return localStorage.getItem(STORAGE_KEY) ?? "{}";
+  } catch {
+    return "{}";
+  }
+}
 
-  useEffect(() => {
+export function SeoChecklistClient({ checklist }: Props) {
+  // Saved progress from localStorage, read without a setState-in-effect ("{}" on the server).
+  const stored = useSyncExternalStore(noopSubscribe, readStored, () => "{}");
+  const savedChecked = useMemo<Record<string, boolean>>(() => {
     try {
-      const stored = localStorage.getItem("seo_checklist");
-      if (stored) setChecked(JSON.parse(stored));
-    } catch {}
-  }, []);
+      return JSON.parse(stored);
+    } catch {
+      return {};
+    }
+  }, [stored]);
+  const [edited, setChecked] = useState<Record<string, boolean> | null>(null);
+  const checked = edited ?? savedChecked;
 
   const toggle = (id: string) => {
     const next = { ...checked, [id]: !checked[id] };
     setChecked(next);
     try {
-      localStorage.setItem("seo_checklist", JSON.stringify(next));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     } catch {}
   };
 

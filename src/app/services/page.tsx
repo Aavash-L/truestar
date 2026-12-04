@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/metadata";
 import Link from "next/link";
 import Image from "next/image";
 import { ChevronRight, Phone } from "lucide-react";
@@ -6,11 +7,12 @@ import { services } from "@/data/services";
 import { servicePhotos } from "@/data/servicePhotos";
 import { siteConfig } from "@/data/siteConfig";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Services: Demolition, Asbestos Removal & Mold Remediation",
-  description: "Licensed demolition, asbestos removal and mold remediation across North Jersey. Free on-site estimates, permits handled.",
-  alternates: { canonical: `${siteConfig.url}/services` },
-};
+  description:
+    "Licensed demolition, asbestos removal and mold remediation across North Jersey. Free on-site estimates, permits handled.",
+  path: "/services",
+});
 
 export default function ServicesPage() {
   return (

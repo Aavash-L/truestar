@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/metadata";
 import Link from "next/link";
 import Image from "next/image";
 import { Phone, ShieldCheck, FileText, Camera, ChevronDown, ArrowRight, MapPin, Wind, Search } from "lucide-react";
@@ -19,19 +20,14 @@ const countyList = `${counties.slice(0, -1).join(", ")} and ${counties.at(-1)}`;
 const [featured, ...supporting] = newYork.photos;
 const region = newYork.photoRegion;
 
-export const metadata: Metadata = {
-  title: { absolute: "New York Asbestos Removal | True Star Contracting" },
+export const metadata: Metadata = pageMetadata({
+  title: "New York Asbestos Removal",
   description: `Asbestos removal in ${countyList} counties. Contact True Star Contracting for an estimate. New York City excluded.`,
-  alternates: { canonical: url },
-  // Preview stays out of search until every claim is verified and launch is approved (src/data/newYork.ts).
+  path: newYork.path,
+  // Unpublished previews stay out of search (src/data/newYork.ts).
   robots: newYork.published ? { index: true, follow: true } : { index: false, follow: false },
-  openGraph: {
-    title: "New York Asbestos Removal | True Star Contracting",
-    description: `Serving ${countyList} counties. NYC excluded.`,
-    url,
-    images: [{ url: featured.src, width: 1600, height: 1200, alt: featured.alt }],
-  },
-};
+  images: [{ url: featured.src, width: 1600, height: 1200, alt: featured.alt }],
+});
 
 const faqs = [
   { question: "How much will asbestos removal cost?", answer: "The price depends on the identified material, quantity, access, containment needs, waste handling and project requirements. Share the existing report and project location so we can discuss the scope. Any separately contracted services will be identified separately." },

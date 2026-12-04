@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { ZodError } from "zod";
+import { fieldErrorsOf } from "@/lib/validation";
 
 /** Escape anything user-supplied before it goes into an HTML email. */
 export function escapeHtml(value: unknown): string {
@@ -81,14 +83,29 @@ export async function verifyRecaptcha(token: string | undefined, ip: string, min
   }
 }
 
-/** Shared field rules so every form validates the same way on the server. */
-export const PHONE_RE = /^[+()\-.\s\d]{10,20}$/;
+/** Field rules live in ./validation so the browser and the server share them. */
+export { NAME_RE, isValidUsPhone, normalizeUsPhone } from "@/lib/validation";
 
-/** US phone check on the digits themselves: 10 digits, or 11 starting with 1, valid area code. */
-export function isValidUsPhone(value: string | undefined | null): boolean {
-  if (!value || !/^[+()\-.\s\d]+$/.test(value)) return false;
-  let d = value.replace(/\D/g, "");
-  if (d.length === 11 && d.startsWith("1")) d = d.slice(1);
-  return d.length === 10 && /^[2-9]\d{2}[2-9]\d{6}$/.test(d);
+/** Request body as an object, or null when it isn't valid JSON. */
+export async function readJsonBody(req: NextRequest): Promise<Record<string, unknown> | null> {
+  try {
+    const body = await req.json();
+    return body && typeof body === "object" && !Array.isArray(body) ? (body as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
 }
-export const NAME_RE = /^[\p{L}\p{M}' .,-]+$/u;
+
+/** Spam trap: bots fill the hidden "website" field. They get a normal-looking success so they
+ *  don't retry, but nothing is sent and the browser never counts it as a lead. */
+export function honeypotTripped(body: Record<string, unknown> | null): boolean {
+  return typeof body?.website === "string" && body.website.trim() !== "";
+}
+
+/** 400 with one message per invalid field, so forms can show the error beside the input. */
+export function invalidForm(error: ZodError) {
+  return NextResponse.json(
+    { ok: false, error: "Please check the highlighted fields.", fieldErrors: fieldErrorsOf(error) },
+    { status: 400 }
+  );
+}

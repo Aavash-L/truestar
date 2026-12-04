@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/metadata";
 import { LegalPage } from "@/components/LegalPage";
 import { siteConfig } from "@/data/siteConfig";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Privacy Policy",
-  description: "How True Star Contracting collects, uses and protects the information you share through our website.",
-  alternates: { canonical: `${siteConfig.url}/privacy` },
-};
+  description:
+    "How True Star Contracting collects, uses and protects the information you share through our website.",
+  path: "/privacy",
+});
 
 export default function PrivacyPage() {
   return (

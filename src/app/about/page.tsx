@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/metadata";
 import Link from "next/link";
 import { Phone, CheckCircle } from "lucide-react";
 import { siteConfig } from "@/data/siteConfig";
 
-export const metadata: Metadata = {
-  title: "About True Star Contracting LLC | North Arlington, NJ",
+export const metadata: Metadata = pageMetadata({
+  title: "About Us | North Arlington, NJ",
   description:
     "25+ years of licensed demolition, asbestos removal & mold remediation in North Jersey. Family-owned, NJ DOL certified, licensed in NJ & NY. Based in North Arlington, NJ.",
-  alternates: { canonical: "/about" },
-};
+  path: "/about",
+});
 
 export default function AboutPage() {
   return (
@@ -57,7 +58,6 @@ export default function AboutPage() {
               <ul className="space-y-4">
                 {[
                   `NJ Contractor License: ${siteConfig.licenses.njLicense}`,
-                  `NY License: ${siteConfig.licenses.nyLicense}`,
                   `NJ DOL Asbestos Abatement Certification: ${siteConfig.licenses.njDep}`,
                   "General Liability Insurance — certificates on request",
                   "Workers' Compensation Insurance",

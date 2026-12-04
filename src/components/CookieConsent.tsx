@@ -1,17 +1,26 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+
+const noopSubscribe = () => () => {};
+function readUndecided(): boolean {
+  try {
+    return !localStorage.getItem("ts-consent");
+  } catch {
+    return false;
+  }
+}
 
 /** Small consent bar. Analytics stays off (Google Consent Mode) until "Accept". */
 export function CookieConsent() {
-  const [show, setShow] = useState(false);
-  useEffect(() => {
-    try { if (!localStorage.getItem("ts-consent")) setShow(true); } catch { /* storage blocked: stay hidden, analytics stays denied */ }
-  }, []);
+  // Show only when no choice is stored. Storage blocked: stay hidden, analytics stays denied.
+  const undecided = useSyncExternalStore(noopSubscribe, readUndecided, () => false);
+  const [dismissed, setDismissed] = useState(false);
+  const show = undecided && !dismissed;
   const choose = (value: "granted" | "denied") => {
     try { localStorage.setItem("ts-consent", value); } catch {}
     window.gtag?.("consent", "update", { analytics_storage: value });
-    setShow(false);
+    setDismissed(true);
   };
   if (!show) return null;
   return (

@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/metadata";
 import { Phone } from "lucide-react";
 import { siteConfig } from "@/data/siteConfig";
 import { EstimateForm } from "@/components/forms/EstimateForm";
 
-export const metadata: Metadata = {
-  title: "Schedule a Free On-Site Estimate | True Star Contracting LLC",
+export const metadata: Metadata = pageMetadata({
+  title: "Schedule a Free On-Site Estimate",
   description:
     "Schedule a free on-site estimate for demolition, asbestos removal, or mold remediation in North Jersey. We come to you. Call (908) 402-0192.",
-  alternates: { canonical: "/estimate" },
-};
+  path: "/estimate",
+});
 
 export default function EstimatePage() {
   return (

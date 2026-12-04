@@ -4,7 +4,9 @@ import { CheckCircle, ChevronDown, Phone } from "lucide-react";
 import { Honeypot, readHoneypot } from "@/components/Honeypot";
 import { RecaptchaNotice } from "@/components/RecaptchaNotice";
 import { getRecaptchaToken } from "@/lib/recaptchaClient";
-import { trackEvent } from "@/lib/gtag";
+import { trackLead } from "@/lib/gtag";
+import { formatPhone } from "@/lib/phoneFormat";
+import { EMAIL_MESSAGE, emailField, isValidUsPhone, nameField, PHONE_MESSAGE } from "@/lib/validation";
 import { siteConfig } from "@/data/siteConfig";
 import { newYork, NY_COUNTIES } from "@/data/newYork";
 
@@ -12,14 +14,6 @@ type Field = "name" | "phone" | "email" | "location" | "county" | "propertyType"
 type Errors = Partial<Record<Field, string>>;
 const ORDER: Field[] = ["name", "phone", "email", "location", "county", "propertyType", "description"];
 
-// Same rule as the server: real US digits after stripping formatting.
-function isValidUsPhone(value: string): boolean {
-  if (!/^[+()\-.\s\d]+$/.test(value)) return false;
-  let d = value.replace(/\D/g, "");
-  if (d.length === 11 && d.startsWith("1")) d = d.slice(1);
-  return d.length === 10 && /^[2-9]\d{2}[2-9]\d{6}$/.test(d);
-}
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const NYC_RE = /\b(manhattan|brooklyn|queens|bronx|staten island)\b/i;
 
 const base = "w-full rounded-lg border bg-white px-3.5 py-3 text-[15px] text-[var(--ink)] outline-none transition focus:ring-2";
@@ -29,9 +23,11 @@ const labelCls = "mb-1.5 block text-sm font-semibold text-[var(--ink)]";
 
 function validate(v: Record<string, string>, method: "phone" | "email"): Errors {
   const e: Errors = {};
-  if (v.name.length < 2) e.name = "Enter your name.";
-  if (method === "phone" && !isValidUsPhone(v.phone)) e.phone = "Enter a 10-digit phone number, including area code.";
-  if (method === "email" && !EMAIL_RE.test(v.email)) e.email = "Enter an email address like name@example.com.";
+  // Same shared rules the server applies (src/lib/validation.ts).
+  const name = nameField.safeParse(v.name);
+  if (!name.success) e.name = name.error.issues[0].message;
+  if (method === "phone" && !isValidUsPhone(v.phone)) e.phone = PHONE_MESSAGE;
+  if (method === "email" && !emailField.safeParse(v.email).success) e.email = EMAIL_MESSAGE;
   if (v.location.length < 3) e.location = "Enter the property's town and ZIP code.";
   else if (NYC_RE.test(v.location)) e.location = "We don't serve the five NYC boroughs. Our New York area is Westchester, Rockland, Orange, Nassau and Suffolk counties.";
   if (!v.county) e.county = "Choose the county, or pick “Not sure”.";
@@ -64,6 +60,7 @@ export function NyEstimateForm() {
     if (Object.keys(errs).length) { focusFirst(errs); return; }
 
     setStatus("sending");
+    const honeypot = readHoneypot(form);
     try {
       const recaptchaToken = await getRecaptchaToken("ny_estimate");
       const res = await fetch("/api/ny-estimate", {
@@ -73,15 +70,17 @@ export function NyEstimateForm() {
           name: v.name, contactMethod: method,
           phone: method === "phone" ? v.phone : undefined, email: method === "email" ? v.email : undefined,
           location: v.location, county: v.county, propertyType: v.propertyType, description: v.description,
-          report: v.report, timing: v.timing || undefined, recaptchaToken, website: readHoneypot(form),
+          report: v.report, timing: v.timing || undefined, recaptchaToken, website: honeypot,
         }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.ok) {
         if (json.outOfArea) { const oe = { location: json.error as string }; setErrors(oe); setStatus("idle"); focusFirst(oe); return; }
+        const serverErrs = Object.fromEntries(Object.entries((json.fieldErrors ?? {}) as Record<string, string>).filter(([k]) => (ORDER as string[]).includes(k))) as Errors;
+        if (Object.keys(serverErrs).length) { setErrors(serverErrs); setStatus("idle"); setFormError("Please fix the highlighted fields."); focusFirst(serverErrs); return; }
         throw new Error(json.error || "We couldn't send your request.");
       }
-      trackEvent("generate_lead"); // event name only, never personal details
+      trackLead("ny_estimate", honeypot); // counted only for accepted, non-bot submissions
       setStatus("done");
     } catch (err) {
       setStatus("idle"); // everything the visitor typed stays in place
@@ -141,7 +140,8 @@ export function NyEstimateForm() {
                 </div>
               </div>
               {method === "phone" ? (
-                <input id="ny-phone" type="tel" autoComplete="tel" inputMode="tel" {...fieldProps("phone")} />
+                <input id="ny-phone" type="tel" autoComplete="tel" inputMode="tel" placeholder="(914) 555-0100" {...fieldProps("phone")}
+                  onChange={(ev) => { ev.currentTarget.value = formatPhone(ev.currentTarget.value); if (errors.phone) setErrors((p) => ({ ...p, phone: undefined })); }} />
               ) : (
                 <input id="ny-email" type="email" autoComplete="email" {...fieldProps("email")} />
               )}

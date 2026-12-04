@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Phone, ChevronRight, ArrowRight } from "lucide-react";
@@ -58,21 +59,15 @@ export async function generateMetadata({
   // Keep meta title under 60 chars — shorten "Concrete Cutting & Demolition"
   const metaName =
     sub.slug === "concrete-cutting" ? "Concrete Cutting" : sub.name;
-  const title = `${metaName} in North Jersey | True Star Contracting`;
+  const title = `${metaName} in North Jersey`;
   const description = `${sub.longDescription.slice(0, 145)}… Free estimate. Call ${siteConfig.phone.display}.`;
 
-  return {
+  return pageMetadata({
     title,
     description,
-    alternates: {
-      canonical: `/services/${sub.parentSlug}/${sub.slug}`,
-    },
-    openGraph: {
-      title,
-      description,
-      images: sub.heroImage ? [{ url: sub.heroImage }] : [],
-    },
-  };
+    path: `/services/${sub.parentSlug}/${sub.slug}`,
+    images: sub.heroImage ? [{ url: sub.heroImage }] : undefined,
+  });
 }
 
 // ── Page ──────────────────────────────────────────────────────────────────────

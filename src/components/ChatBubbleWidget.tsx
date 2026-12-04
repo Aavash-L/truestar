@@ -1,18 +1,30 @@
 "use client";
 import { Honeypot, readHoneypot } from "@/components/Honeypot";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { MessageCircle, X, ArrowRight } from "lucide-react";
 import { z } from "zod";
 import { siteConfig } from "@/data/siteConfig";
 import { formatPhone } from "@/lib/phoneFormat";
+import { trackLead } from "@/lib/gtag";
+import { nameField, phoneField } from "@/lib/validation";
 
 const STORAGE_KEY = "chatBubbleState";
+type SessionState = "submitted" | "dismissed" | "fresh";
+const noopSubscribe = () => () => {};
+function readStoredState(): SessionState {
+  try {
+    const v = sessionStorage.getItem(STORAGE_KEY);
+    return v === "submitted" || v === "dismissed" ? v : "fresh";
+  } catch {
+    return "fresh";
+  }
+}
 
 const schema = z.object({
-  name: z.string().min(2, "Name is required"),
-  phone: z.string().min(14, "Enter a complete 10-digit phone number"),
-  message: z.string().min(1, "Please describe what you need help with"),
+  name: nameField,
+  phone: phoneField,
+  message: z.string().trim().min(1, "Tell us what you need help with.").max(2000, "Keep your message under 2,000 characters."),
 });
 
 type FieldErrors = Partial<Record<keyof z.infer<typeof schema>, string>>;
@@ -28,7 +40,7 @@ function ChatPanel({ onClose, onSuccess }: { onClose: () => void; onSuccess: () 
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
 
-  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => setPhone(formatPhone(e.target.value));
+  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => setPhone(formatPhone(e.target.value, { showCountryCode: false }));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,15 +58,25 @@ function ChatPanel({ onClose, onSuccess }: { onClose: () => void; onSuccess: () 
     }
     setFieldErrors({});
     setSubmitting(true);
+    const honeypot = readHoneypot(e.target);
 
     try {
       const res = await fetch("/api/chat-lead", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, phone, message, consent, pageUrl: window.location.href, website: readHoneypot(e.target) }),
+        body: JSON.stringify({ name, phone, message, consent, pageUrl: window.location.href, website: honeypot }),
       });
-      const data = await res.json();
-      if (!data.ok) throw new Error(data.error ?? "Failed");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        const serverErrs = (data.fieldErrors ?? {}) as FieldErrors;
+        if (Object.keys(serverErrs).length) {
+          setFieldErrors(serverErrs);
+          setSubmitError("Please fix the highlighted fields.");
+          return;
+        }
+        throw new Error(data.error ?? "Failed");
+      }
+      trackLead("chat_widget", honeypot);
       setSuccess(true);
       sessionStorage.setItem(STORAGE_KEY, "submitted");
       setTimeout(() => { onSuccess(); onClose(); }, 5000);
@@ -151,7 +173,6 @@ function ChatPanel({ onClose, onSuccess }: { onClose: () => void; onSuccess: () 
 
 export function ChatBubbleWidget() {
   const pathname = usePathname();
-  const [mounted, setMounted] = useState(false);
   // On phones the hero already has Call + Estimate buttons, so the bubble waits until you scroll past it.
   const [pastHero, setPastHero] = useState(true);
   // Never sit on top of the NY estimate form: hide the launcher while any of it is on screen.
@@ -172,7 +193,11 @@ export function ChatBubbleWidget() {
     window.addEventListener("scroll", check, { passive: true });
     return () => window.removeEventListener("scroll", check);
   }, []);
-  const [sessionState, setSessionState] = useState<"submitted" | "dismissed" | "fresh">("fresh");
+  // Read once from sessionStorage without a setState-in-effect; null during server render.
+  const storedState = useSyncExternalStore(noopSubscribe, readStoredState, () => null);
+  const [stateOverride, setStateOverride] = useState<SessionState | null>(null);
+  const mounted = storedState !== null;
+  const sessionState: SessionState = stateOverride ?? storedState ?? "fresh";
   const [panelOpen, setPanelOpen] = useState(false);
   const [panelEverOpened, setPanelEverOpened] = useState(false);
   const [pulse, setPulse] = useState(false);
@@ -182,26 +207,30 @@ export function ChatBubbleWidget() {
   const excluded = pathname === "/estimate" || pathname.startsWith("/admin");
 
   useEffect(() => {
-    const stored = sessionStorage.getItem(STORAGE_KEY) as "submitted" | "dismissed" | null;
-    const state = stored ?? "fresh";
-    setSessionState(state);
-    setMounted(true);
-    if (state === "fresh") {
-      const t1 = setTimeout(() => setPulse(true), 1200);
-      // Give people time to read the page first; on phones only the bubble pulses (no popup over the hero).
-      const isPhone = window.matchMedia("(max-width: 767px)").matches;
-      // The NY landing page keeps chat minimized: no automatic popup over the estimate form.
-      const quietPage = window.location.pathname === "/new-york-asbestos-removal";
-      const t2 = isPhone || quietPage ? undefined : setTimeout(() => setShowGreeting(true), 12000);
-      return () => { clearTimeout(t1); clearTimeout(t2); };
-    }
-  }, []);
+    if (storedState !== "fresh") return;
+    const t1 = setTimeout(() => setPulse(true), 1200);
+    // Give people time to read the page first; on phones only the bubble pulses (no popup over the hero).
+    const isPhone = window.matchMedia("(max-width: 767px)").matches;
+    // The NY landing page keeps chat minimized: no automatic popup over the estimate form.
+    const quietPage = window.location.pathname === "/new-york-asbestos-removal";
+    const t2 = isPhone || quietPage ? undefined : setTimeout(() => setShowGreeting(true), 12000);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
+  }, [storedState]);
 
   useEffect(() => {
     if (!pulse) return;
     const t = setTimeout(() => setPulse(false), 1000);
     return () => clearTimeout(t);
   }, [pulse]);
+
+  const openPanel = () => { setPanelOpen(true); setPanelEverOpened(true); setPulse(false); setShowGreeting(false); };
+  const closePanel = useCallback(() => {
+    setPanelOpen(false);
+    if (sessionState === "fresh") {
+      sessionStorage.setItem(STORAGE_KEY, "dismissed");
+      setStateOverride("dismissed");
+    }
+  }, [sessionState]);
 
   // Close panel on click outside
   useEffect(() => {
@@ -213,7 +242,7 @@ export function ChatBubbleWidget() {
     };
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
-  }, [panelOpen]);
+  }, [panelOpen, closePanel]);
 
   // Close panel on Escape
   useEffect(() => {
@@ -221,18 +250,10 @@ export function ChatBubbleWidget() {
     const handler = (e: KeyboardEvent) => { if (e.key === "Escape") closePanel(); };
     document.addEventListener("keydown", handler);
     return () => document.removeEventListener("keydown", handler);
-  }, [panelOpen]);
+  }, [panelOpen, closePanel]);
 
-  const openPanel = () => { setPanelOpen(true); setPanelEverOpened(true); setPulse(false); setShowGreeting(false); };
-  const closePanel = () => {
-    setPanelOpen(false);
-    if (sessionState === "fresh") {
-      sessionStorage.setItem(STORAGE_KEY, "dismissed");
-      setSessionState("dismissed");
-    }
-  };
   const togglePanel = () => panelOpen ? closePanel() : openPanel();
-  const handleSuccess = () => setSessionState("submitted");
+  const handleSuccess = () => setStateOverride("submitted");
 
   if (!mounted || excluded || sessionState === "submitted") return null;
   if (!pastHero && !panelOpen) return null;

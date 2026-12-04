@@ -12,8 +12,8 @@ export const newYork = {
   canonicalHost: siteConfig.url,
 
   license: {
-    // NY State Department of Labor asbestos handling license. The 523528 shown elsewhere on the site
-    // is NOT used here until Mateo sends the certificate and its status is confirmed.
+    // NY State Department of Labor asbestos handling license. The client chose not to display one;
+    // leave null unless Mateo sends a verified certificate and asks for it to be shown.
     number: null as string | null,
     type: null as string | null, // e.g. "Asbestos Handling License (Contractor)"
     expires: null as string | null, // e.g. "June 30, 2027"

@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/metadata";
 import { LegalPage } from "@/components/LegalPage";
 import { siteConfig } from "@/data/siteConfig";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Terms of Use",
-  description: "Terms for using the True Star Contracting website.",
-  alternates: { canonical: `${siteConfig.url}/terms` },
-};
+  description:
+    "Terms for using the True Star Contracting website.",
+  path: "/terms",
+});
 
 export default function TermsPage() {
   return (
@@ -25,7 +27,7 @@ export default function TermsPage() {
       </div>
       <div>
         <h2>Licensing</h2>
-        <p>NJ License {siteConfig.licenses.njLicense} · NY License {siteConfig.licenses.nyLicense} · NJ DEP {siteConfig.licenses.njDep}</p>
+        <p>NJ License {siteConfig.licenses.njLicense} · NJ DEP {siteConfig.licenses.njDep}</p>
       </div>
       <div>
         <h2>Privacy</h2>

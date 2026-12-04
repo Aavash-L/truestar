@@ -2,12 +2,15 @@
 import { RecaptchaNotice } from "@/components/RecaptchaNotice";
 import { Honeypot, readHoneypot } from "@/components/Honeypot";
 import { getRecaptchaToken } from "@/lib/recaptchaClient";
-import { useState, useEffect } from "react";
-import { useForm, Controller } from "react-hook-form";
+import { useState } from "react";
+import { useForm, useWatch, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { ArrowRight, Phone, CheckCircle } from "lucide-react";
 import { siteConfig } from "@/data/siteConfig";
+import { formatPhone } from "@/lib/phoneFormat";
+import { trackLead } from "@/lib/gtag";
+import { emailField, nameField, phoneField } from "@/lib/validation";
 
 // ── Service lists ─────────────────────────────────────────────────────────────
 
@@ -80,28 +83,16 @@ const PREFILL_MAP: Record<string, Prefill> = {
 // ── Zod schema ────────────────────────────────────────────────────────────────
 
 const schema = z.object({
-  name: z.string().min(2, "Full name is required"),
-  phone: z
-    .string()
-    .regex(/^\(\d{3}\) \d{3}-\d{4}$/, "Valid US phone required"),
-  email: z.string().email("Valid email required"),
-  address: z.string().min(5, "Property address is required"),
-  category: z.enum(["residential", "commercial", "specialty", "other"]),
-  serviceType: z.string().min(1, "Please select or describe a service type"),
+  name: nameField,
+  phone: phoneField,
+  email: emailField,
+  address: z.string().trim().min(5, "Enter the property address."),
+  category: z.enum(["residential", "commercial", "specialty", "other"], { message: "Choose a service category." }),
+  serviceType: z.string().trim().min(1, "Choose or describe the service you need."),
   notes: z.string().optional(),
 });
 
 type FormValues = z.infer<typeof schema>;
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-function formatPhone(raw: string): string {
-  const digits = raw.replace(/\D/g, "").slice(0, 10);
-  if (digits.length === 10) {
-    return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
-  }
-  return raw;
-}
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
@@ -115,8 +106,8 @@ export function QuoteSidebar({ prefillService }: Props) {
   const {
     register,
     handleSubmit,
-    watch,
     setValue,
+    setError,
     control,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
@@ -137,31 +128,28 @@ export function QuoteSidebar({ prefillService }: Props) {
   const [submittedType, setSubmittedType] = useState("");
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const category = watch("category") as Category | "";
+  const category = useWatch({ control, name: "category" }) as Category | "";
 
-  // Reset serviceType when category changes (but only if the new category
-  // doesn't match the prefill, so prefill still works on first render)
-  const [prevCategory, setPrevCategory] = useState<Category | "">(
-    prefill?.category ?? ""
-  );
-  useEffect(() => {
-    if (category !== prevCategory) {
-      setValue("serviceType", "");
-      setPrevCategory(category);
-    }
-  }, [category, prevCategory, setValue]);
 
   const onSubmit = async (data: FormValues, event?: React.BaseSyntheticEvent) => {
     setSubmitError(null);
+    const honeypot = readHoneypot(event?.target);
     try {
       const recaptchaToken = await getRecaptchaToken("quote");
       const res = await fetch("/api/quote", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...data, recaptchaToken, website: readHoneypot(event?.target) }),
+        body: JSON.stringify({ ...data, recaptchaToken, website: honeypot }),
       });
-      const json = await res.json();
-      if (!json.ok) throw new Error(json.error ?? "Failed");
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.ok) {
+        const fieldErrors = (json.fieldErrors ?? {}) as Record<string, string>;
+        const known = Object.entries(fieldErrors).filter(([f]) => f in schema.shape);
+        known.forEach(([f, message]) => setError(f as keyof FormValues, { message }));
+        setSubmitError(known.length ? "Please fix the highlighted fields." : `${json.error ?? "We couldn't send your request"}. Please call us directly.`);
+        return;
+      }
+      trackLead("quote_sidebar", honeypot);
       setSubmittedName(data.name.split(" ")[0]);
       setSubmittedType(data.serviceType);
       setSubmitted(true);
@@ -230,11 +218,9 @@ export function QuoteSidebar({ prefillService }: Props) {
                     type="tel"
                     placeholder="Phone *"
                     autoComplete="tel"
+                    inputMode="tel"
                     className={inputClass}
-                    onBlur={(e) => {
-                      field.onBlur();
-                      field.onChange(formatPhone(e.target.value));
-                    }}
+                    onChange={(e) => field.onChange(formatPhone(e.target.value))}
                   />
                 )}
               />
@@ -273,7 +259,13 @@ export function QuoteSidebar({ prefillService }: Props) {
 
             {/* Service Category */}
             <div>
-              <select className={inputClass} {...register("category")}>
+              <select
+                className={inputClass}
+                {...register("category", {
+                  // A new category means the old service type no longer applies (the prefill survives first render).
+                  onChange: () => setValue("serviceType", ""),
+                })}
+              >
                 <option value="">Select Service Category</option>
                 <option value="residential">Residential</option>
                 <option value="commercial">Commercial</option>

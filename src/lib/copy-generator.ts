@@ -12,10 +12,6 @@ function stableHash(str: string): number {
   return Math.abs(hash);
 }
 
-function pick<T>(arr: T[], key: string, salt = 0): T {
-  return arr[(stableHash(key + salt) + salt) % arr.length];
-}
-
 // ── Opening sentence structures ───────────────────────────────────────────
 
 const openingsByService = {
@@ -66,13 +62,13 @@ const openingsByService = {
 // ── Second paragraph structures ──────────────────────────────────────────
 
 const secondParaByTier = {
-  1: (town: Town, service: Service) =>
+  1: (town: Town) =>
     `As a ${town.name}-area contractor operating out of North Arlington, True Star is typically on-site for estimates within 24 hours and can schedule projects within days — not weeks. ${town.landmarks.length > 0 ? `We've worked on properties across ${town.name} — near ${town.landmarks[0]} and throughout the surrounding neighborhoods.` : `We've worked throughout ${town.name}'s neighborhoods and know what the local building stock requires.`} Same-day emergency response is available for active water damage or mold situations.`,
 
-  2: (town: Town, service: Service) =>
+  2: (town: Town) =>
     `From our base in North Arlington, True Star reaches ${town.name} quickly — typically within 24 hours for an estimate and within the week for project scheduling. ${town.neighborhoods.length > 1 ? `We've worked in ${town.neighborhoods.slice(0, 2).join(", ")}, and across ${town.name}'s residential and commercial inventory.` : `We've handled projects across ${town.name}'s residential and commercial properties.`} Our team is familiar with ${town.county} County permit offices and inspection requirements, which keeps your project moving.`,
 
-  3: (town: Town, service: Service) =>
+  3: (town: Town) =>
     `${town.name} is within True Star's extended service area, and we travel there regularly for jobs that demand the experience our team brings. We know the building stock in ${town.county} County and the compliance requirements that apply. ${town.landmarks.length > 0 ? `Projects near ${town.landmarks[0]} and throughout ${town.name} are part of our regular work.` : `Our crew handles the full scope — permits, removal, documentation — with the same standard we apply to every job.`}`,
 };
 
@@ -115,9 +111,9 @@ const whyUsFramings = [
       body: `We leave every ${town.name} job site broom-clean with full documentation. Your GC, lender, or next contractor can walk in and start immediately.`,
     },
   ],
-  (town: Town, service: Service) => [
+  (town: Town) => [
     {
-      heading: "Fast response across ${town.county} County",
+      heading: `Fast response across ${town.county} County`,
       body: `Estimates are typically scheduled within 24 hours for ${town.name} and surrounding towns. For active water damage or mold situations, we prioritize same-day response.`,
     },
     {
@@ -147,7 +143,7 @@ const whyUsFramings = [
       body: `42 five-star Google reviews across 25+ years of operation. Read them and notice what customers consistently say: on time, on budget, no surprises on the invoice.`,
     },
     {
-      heading: "Local to ${town.name}",
+      heading: `Local to ${town.name}`,
       body: `We're not a national franchise or a call center. We're a North Arlington crew that's been working in ${town.county} County for over two decades.`,
     },
   ],
@@ -264,7 +260,7 @@ export function generateTownServiceIntro(
   const opening = openingFn(town);
 
   const tierFn = secondParaByTier[town.tier as keyof typeof secondParaByTier];
-  const secondPara = tierFn(town, service);
+  const secondPara = tierFn(town);
 
   return { opening, secondPara };
 }

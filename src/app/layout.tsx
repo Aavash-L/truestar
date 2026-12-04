@@ -37,10 +37,10 @@ export const metadata: Metadata = {
   },
   description:
     "Licensed demolition, asbestos removal & mold remediation in North Jersey. 25+ years, 60 towns served. Call (908) 402-0192 for a free estimate. Fully insured.",
+  // og:url and the canonical are set per page (src/lib/metadata.ts), never inherited from here.
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: siteConfig.url,
     siteName: siteConfig.name,
   },
   robots: { index: true, follow: true },

@@ -5,7 +5,6 @@ export function LicenseTicker() {
   const items = [
     `NJ License ${siteConfig.licenses.njLicense}`,
     `NJ DEP ${siteConfig.licenses.njDep}`,
-    `NY License ${siteConfig.licenses.nyLicense}`,
     "Fully insured",
     "Permits handled",
     "NJ DOL notifications filed",

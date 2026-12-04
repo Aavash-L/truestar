@@ -1,35 +1,37 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { sendEmail, sendFailure } from "@/lib/email";
-import { clientIp, escapeHtml, forbidden, isValidUsPhone, NAME_RE, rateLimit, sameOrigin, tooMany, verifyRecaptcha } from "@/lib/security";
+import { clientIp, escapeHtml, forbidden, honeypotTripped, invalidForm, rateLimit, readJsonBody, sameOrigin, tooMany, verifyRecaptcha } from "@/lib/security";
+import { displayUsPhone, EMAIL_MESSAGE, emailField, nameField, normalizeUsPhone, PHONE_MESSAGE } from "@/lib/validation";
 import { NY_COUNTIES } from "@/data/newYork";
 
 const NYC = /\b(manhattan|brooklyn|queens|bronx|staten island|new york,? ny 100\d\d)\b/i;
 
 const schema = z
   .object({
-    name: z.string().trim().min(2).max(80).regex(NAME_RE, "Enter your name using letters only"),
+    name: nameField,
     contactMethod: z.enum(["phone", "email"]),
     phone: z.string().trim().max(20).optional(),
     email: z.string().trim().max(120).optional(),
-    location: z.string().trim().min(3).max(120), // town, state and ZIP
+    location: z.string().trim().min(3, "Enter the property's town and ZIP code.").max(120, "Keep the location under 120 characters."), // town, state and ZIP
     county: z.enum(["Westchester", "Rockland", "Nassau", "Suffolk", "Orange", "Unsure"], { message: "Choose Westchester, Rockland, Orange, Nassau or Suffolk county (or Not sure)" }).refine((c) => c === "Unsure" || (NY_COUNTIES as readonly string[]).includes(c)),
-    propertyType: z.enum(["Home", "Commercial", "Other"]),
-    description: z.string().trim().min(5).max(2000),
+    propertyType: z.enum(["Home", "Commercial", "Other"], { message: "Choose the property type." }),
+    description: z.string().trim().min(5, "Add a short description of the work.").max(2000, "Keep the description under 2,000 characters."),
     report: z.enum(["Yes", "No", "Unsure", ""]).optional(),
     timing: z.string().trim().max(80).optional(),
     recaptchaToken: z.string().max(4000).optional(),
-    website: z.string().max(0).optional(), // honeypot
   })
   .superRefine((v, ctx) => {
     // Only the chosen contact method is required.
-    if (v.contactMethod === "phone" && !isValidUsPhone(v.phone)) {
-      ctx.addIssue({ code: "custom", path: ["phone"], message: "Enter a valid phone number" });
+    if (v.contactMethod === "phone" && !normalizeUsPhone(v.phone)) {
+      ctx.addIssue({ code: "custom", path: ["phone"], message: PHONE_MESSAGE });
     }
-    if (v.contactMethod === "email" && !(v.email && z.string().email().safeParse(v.email).success)) {
-      ctx.addIssue({ code: "custom", path: ["email"], message: "Enter a valid email address" });
+    if (v.contactMethod === "email" && !emailField.safeParse(v.email ?? "").success) {
+      ctx.addIssue({ code: "custom", path: ["email"], message: EMAIL_MESSAGE });
     }
-  });
+  })
+  // Store the phone in one canonical format (country code removed, never truncated).
+  .transform((v) => ({ ...v, phone: v.contactMethod === "phone" && v.phone ? displayUsPhone(normalizeUsPhone(v.phone)!) : undefined }));
 
 export async function POST(req: NextRequest) {
   if (!sameOrigin(req)) return forbidden();
@@ -37,12 +39,10 @@ export async function POST(req: NextRequest) {
   const rl = rateLimit(`ny:${ip}`, 5, 60 * 60 * 1000);
   if (!rl.ok) return tooMany(rl.retryAfter);
 
-  const parsed = schema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) {
-    const issue = parsed.error.issues[0];
-    if (issue?.path[0] === "website") return NextResponse.json({ ok: true }); // bot: fake success
-    return NextResponse.json({ ok: false, error: issue?.message && issue.message !== "Invalid input" ? issue.message : "Please check the form and try again." }, { status: 400 });
-  }
+  const raw = await readJsonBody(req);
+  if (honeypotTripped(raw)) return NextResponse.json({ ok: true }); // bot: fake success, nothing sent
+  const parsed = schema.safeParse(raw ?? {});
+  if (!parsed.success) return invalidForm(parsed.error);
   const body = parsed.data;
 
   // NYC is outside the service area; tell the visitor instead of silently dropping it.

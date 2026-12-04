@@ -40,7 +40,6 @@ export const siteConfig = {
   },
   licenses: {
     njLicense: "13VH1126880",
-    nyLicense: "523528",
     njDep: "02047",
   },
   social: {

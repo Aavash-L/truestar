@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Phone, MapPin, ChevronRight } from "lucide-react";
@@ -9,7 +10,7 @@ import { globalFaqs } from "@/data/faqs";
 import { FAQAccordion } from "@/components/ui/FAQAccordion";
 import { CTABanner } from "@/components/ui/CTABanner";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
-import { buildServiceSchema, buildFaqSchema, buildBreadcrumbSchema } from "@/lib/schema";
+import { buildFaqSchema, buildBreadcrumbSchema } from "@/lib/schema";
 import { generateTownIntro } from "@/lib/copy-generator";
 
 export async function generateStaticParams() {
@@ -25,11 +26,11 @@ export async function generateMetadata({
   const town = towns.find((t) => t.slug === townSlug);
   if (!town) return {};
 
-  return {
+  return pageMetadata({
     title: `Demolition, Asbestos Removal & Mold Remediation in ${town.name}, NJ`,
     description: `Licensed demolition, asbestos removal & mold remediation in ${town.name}, NJ (${town.zipCodes.join(", ")}). 25+ years, free estimates. Call (908) 402-0192.`,
-    alternates: { canonical: `/service-areas/${town.slug}` },
-  };
+    path: `/service-areas/${town.slug}`,
+  });
 }
 
 export default async function TownPage({

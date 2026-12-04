@@ -1,19 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { sendEmail, sendFailure } from "@/lib/email";
-import { clientIp, escapeHtml, forbidden, NAME_RE, PHONE_RE, rateLimit, sameOrigin, tooMany, verifyRecaptcha } from "@/lib/security";
+import { clientIp, escapeHtml, forbidden, honeypotTripped, invalidForm, rateLimit, readJsonBody, sameOrigin, tooMany, verifyRecaptcha } from "@/lib/security";
+import { emailField, nameField, phoneFieldNormalized } from "@/lib/validation";
 
 const ROUTE = "contact";
 const schema = z.object({
-  name: z.string().trim().min(2).max(80).regex(NAME_RE, "Enter your name using letters only"),
-  phone: z.string().trim().regex(PHONE_RE),
-  email: z.string().trim().max(120).email(),
-  service: z.string().min(1).max(60),
-  town: z.string().trim().min(1).max(80),
-  address: z.string().trim().max(200).optional(),
-  message: z.string().trim().max(2000).optional(),
+  name: nameField,
+  phone: phoneFieldNormalized,
+  email: emailField,
+  service: z.string().min(1, "Please select a service.").max(60),
+  town: z.string().trim().min(1, "Please select your town.").max(80),
+  address: z.string().trim().max(200, "Keep the address under 200 characters.").optional(),
+  message: z.string().trim().max(2000, "Keep your message under 2,000 characters.").optional(),
   recaptchaToken: z.string().max(4000).optional(),
-  website: z.string().max(0).optional(), // honeypot: hidden field bots fill in
 });
 
 
@@ -31,17 +31,15 @@ export async function POST(req: NextRequest) {
   const rl = rateLimit(`${ROUTE}:${ip}`, 5, 60 * 60 * 1000);
   if (!rl.ok) return tooMany(rl.retryAfter);
 
-  // Validate body
-  let body: z.infer<typeof schema>;
-  try {
-    body = schema.parse(await req.json());
-  } catch {
-    return NextResponse.json({ error: "Invalid form data" }, { status: 400 });
-  }
+  const raw = await readJsonBody(req);
+  if (honeypotTripped(raw)) return NextResponse.json({ ok: true, success: true });
+  const parsed = schema.safeParse(raw ?? {});
+  if (!parsed.success) return invalidForm(parsed.error);
+  const body = parsed.data;
 
   const recaptchaPassed = await verifyRecaptcha(body.recaptchaToken, ip);
   if (!recaptchaPassed) {
-    return NextResponse.json({ error: "Failed verification" }, { status: 400 });
+    return NextResponse.json({ ok: false, error: "Failed verification" }, { status: 400 });
   }
 
   const fromEmail = process.env.CONTACT_FROM_EMAIL ?? "noreply@truestarcontracting.com";
@@ -90,7 +88,7 @@ export async function POST(req: NextRequest) {
   }, "contact");
   if (!sent.ok) {
     const f = sendFailure(sent);
-    return NextResponse.json({ success: false, error: f.error }, { status: f.status });
+    return NextResponse.json({ ok: false, success: false, error: f.error }, { status: f.status });
   }
-  return NextResponse.json({ success: true });
+  return NextResponse.json({ ok: true, success: true });
 }

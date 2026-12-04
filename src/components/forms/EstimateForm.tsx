@@ -2,7 +2,7 @@
 import { RecaptchaNotice } from "@/components/RecaptchaNotice";
 import { Honeypot, readHoneypot } from "@/components/Honeypot";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Phone, CheckCircle } from "lucide-react";
@@ -11,12 +11,13 @@ import { services } from "@/data/services";
 import { towns } from "@/data/towns";
 import { AddressAutocomplete } from "@/components/AddressAutocomplete";
 import { formatPhone, suggestEmail } from "@/lib/phoneFormat";
-import { trackEvent } from "@/lib/gtag";
+import { trackLead } from "@/lib/gtag";
+import { emailField, nameField, phoneField } from "@/lib/validation";
 
 const schema = z.object({
-  name: z.string().min(2, "Name is required"),
-  phone: z.string().min(14, "Enter a complete 10-digit phone number"),
-  email: z.string().email("Enter a valid email address"),
+  name: nameField,
+  phone: phoneField,
+  email: emailField,
   service: z.string().min(1, "Please select a service"),
   town: z.string().min(1, "Please select your town"),
   message: z.string().optional(),
@@ -35,7 +36,8 @@ export function EstimateForm() {
     register,
     handleSubmit,
     setValue,
-    watch,
+    setError: setFieldError,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({ resolver: zodResolver(schema) });
 
@@ -45,11 +47,6 @@ export function EstimateForm() {
       (t) => t.name.toLowerCase() === normalized || t.slug === normalized.replace(/\s+/g, "-")
     );
     if (match) setValue("town", match.slug, { shouldValidate: true });
-  };
-
-  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const formatted = formatPhone(e.target.value);
-    setValue("phone", formatted, { shouldValidate: false });
   };
 
   const handleEmailBlur = (e: React.FocusEvent<HTMLInputElement>) => {
@@ -69,6 +66,7 @@ export function EstimateForm() {
       return;
     }
     setAddressError(null);
+    const honeypot = readHoneypot(event?.target);
     try {
       const siteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;
       const recaptchaToken = siteKey
@@ -82,10 +80,20 @@ export function EstimateForm() {
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...data, address, recaptchaToken, website: readHoneypot(event?.target) }),
+        body: JSON.stringify({ ...data, address, recaptchaToken, website: honeypot }),
       });
-      if (!res.ok) throw new Error("Failed to submit");
-      trackEvent("generate_lead");
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.ok) {
+        const fieldErrors = (json.fieldErrors ?? {}) as Record<string, string>;
+        let shown = false;
+        for (const [field, message] of Object.entries(fieldErrors)) {
+          if (field === "address") { setAddressError(message); shown = true; }
+          else if (field in schema.shape) { setFieldError(field as keyof FormValues, { message }); shown = true; }
+        }
+        setError(shown ? "Please fix the highlighted fields." : `${json.error ?? "We couldn't send your request"}. Please try again or call ${siteConfig.phone.display}.`);
+        return;
+      }
+      trackLead("estimate", honeypot);
       setSubmitted(true);
     } catch {
       setError("Something went wrong. Please call us directly at " + siteConfig.phone.display);
@@ -97,7 +105,7 @@ export function EstimateForm() {
       <div className="text-center py-12">
         <CheckCircle size={48} className="text-green-600 mx-auto mb-4" />
         <h3 className="text-xl font-bold text-[var(--ink)] mb-2">Request received.</h3>
-        <p className="text-[var(--muted)]">We'll be in touch within 24 hours. Or call us now:</p>
+        <p className="text-[var(--muted)]">We&apos;ll be in touch within 24 hours. Or call us now:</p>
         <a href={siteConfig.phone.href} className="inline-flex items-center gap-2 mt-4 text-[var(--brand-red)] font-bold text-lg">
           <Phone size={20} />
           {siteConfig.phone.display}
@@ -122,15 +130,22 @@ export function EstimateForm() {
         </div>
         <div>
           <label htmlFor="phone" className={labelClass}>Phone Number *</label>
-          <input
-            id="phone"
-            type="tel"
-            autoComplete="tel"
-            placeholder="(201) 555-0100"
-            className={inputClass}
-            {...register("phone")}
-            onChange={handlePhoneChange}
-            value={watch("phone") ?? ""}
+          <Controller
+            name="phone"
+            control={control}
+            defaultValue=""
+            render={({ field }) => (
+              <input
+                {...field}
+                id="phone"
+                type="tel"
+                autoComplete="tel"
+                inputMode="tel"
+                placeholder="(201) 555-0100"
+                className={inputClass}
+                onChange={(e) => field.onChange(formatPhone(e.target.value))}
+              />
+            )}
           />
           {errors.phone && <p className={errorClass}>{errors.phone.message}</p>}
         </div>

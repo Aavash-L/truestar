@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { pageMetadata } from "@/lib/metadata";
 import { Star } from "lucide-react";
 import { reviews } from "@/data/reviews";
 import { siteConfig } from "@/data/siteConfig";
 import { ReviewCard } from "@/components/ui/ReviewCard";
 
-export const metadata: Metadata = {
-  title: "Customer Reviews | True Star Contracting LLC",
+export const metadata: Metadata = pageMetadata({
+  title: "Customer Reviews",
   description:
     `${siteConfig.stats.googleRating.toFixed(1)} stars across ${siteConfig.stats.googleReviewCount} Google reviews. Read what North Jersey homeowners and property managers say about True Star Contracting's demolition, asbestos removal, and mold remediation work.`,
-  alternates: { canonical: "/reviews" },
-};
+  path: "/reviews",
+});
 
 export default function ReviewsPage() {
   return (

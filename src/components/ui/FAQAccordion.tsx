@@ -1,5 +1,5 @@
 "use client";
-import { useState, useRef } from "react";
+import { useState } from "react";
 import { Plus, Minus } from "lucide-react";
 
 type FAQ = { question: string; answer: string };
