@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useEstimateHref } from "@/lib/useEstimateHref";
+import { newYork, showNyLinks } from "@/data/newYork";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -20,6 +22,13 @@ export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [servicesOpen, setServicesOpen] = useState(false);
   const pathname = usePathname();
+  const estimateHref = useEstimateHref();
+  // Lets the chat widget stay out of the way while the mobile menu is open.
+  useEffect(() => {
+    if (mobileOpen) document.documentElement.dataset.menuOpen = "true";
+    else delete document.documentElement.dataset.menuOpen;
+    return () => { delete document.documentElement.dataset.menuOpen; };
+  }, [mobileOpen]);
 
   return (
     <header className="sticky top-0 z-40 bg-[var(--paper)] border-b border-[var(--line)]">
@@ -63,6 +72,16 @@ export function Header() {
                       {s.name}
                     </Link>
                   ))}
+                  {showNyLinks && (
+                    <Link
+                      href={newYork.path}
+                      className="flex items-center justify-between gap-2 px-4 py-3 text-sm font-semibold text-[var(--ink)] hover:bg-[var(--paper-2)]"
+                      onClick={() => setServicesOpen(false)}
+                    >
+                      Asbestos Removal, New York
+                      <span className="rounded bg-[var(--brand-red)] px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">New</span>
+                    </Link>
+                  )}
                 </div>
               )}
             </div>
@@ -90,7 +109,7 @@ export function Header() {
             </a>
 
             <Link
-              href="/estimate"
+              href={estimateHref}
               className="bg-[var(--brand-red)] text-white px-5 py-2.5 text-sm font-bold hover:bg-red-700 transition-colors"
             >
               Get Free Estimate
@@ -145,6 +164,16 @@ export function Header() {
                   {s.name}
                 </Link>
               ))}
+              {showNyLinks && (
+                <Link
+                  href={newYork.path}
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center justify-between py-3 text-lg font-semibold text-white border-b border-[var(--ink-2)]"
+                >
+                  Asbestos Removal, New York
+                  <span className="rounded bg-[var(--brand-red)] px-1.5 py-0.5 text-[10px] font-bold uppercase">New</span>
+                </Link>
+              )}
             </div>
             <div className="mt-4">
               {navLinks.map((link) => (
@@ -169,7 +198,7 @@ export function Header() {
               {siteConfig.phone.display}
             </a>
             <Link
-              href="/estimate"
+              href={estimateHref}
               onClick={() => setMobileOpen(false)}
               className="flex items-center justify-center w-full border border-white text-white py-4 font-bold text-lg"
             >

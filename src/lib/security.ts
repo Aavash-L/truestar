@@ -83,4 +83,12 @@ export async function verifyRecaptcha(token: string | undefined, ip: string, min
 
 /** Shared field rules so every form validates the same way on the server. */
 export const PHONE_RE = /^[+()\-.\s\d]{10,20}$/;
+
+/** US phone check on the digits themselves: 10 digits, or 11 starting with 1, valid area code. */
+export function isValidUsPhone(value: string | undefined | null): boolean {
+  if (!value || !/^[+()\-.\s\d]+$/.test(value)) return false;
+  let d = value.replace(/\D/g, "");
+  if (d.length === 11 && d.startsWith("1")) d = d.slice(1);
+  return d.length === 10 && /^[2-9]\d{2}[2-9]\d{6}$/.test(d);
+}
 export const NAME_RE = /^[\p{L}\p{M}' .,-]+$/u;

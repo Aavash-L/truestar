@@ -154,8 +154,19 @@ export function ChatBubbleWidget() {
   const [mounted, setMounted] = useState(false);
   // On phones the hero already has Call + Estimate buttons, so the bubble waits until you scroll past it.
   const [pastHero, setPastHero] = useState(true);
+  // Never sit on top of the NY estimate form: hide the launcher while any of it is on screen.
+  const [nyFormVisible, setNyFormVisible] = useState(false);
   useEffect(() => {
-    if (!window.matchMedia("(max-width: 767px)").matches) return;
+    const el = document.getElementById("ny-estimate");
+    if (!el || !("IntersectionObserver" in window)) return;
+    const io = new IntersectionObserver(([e]) => setNyFormVisible(e.isIntersecting), { rootMargin: "0px 0px 120px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [pathname]);
+  useEffect(() => {
+    // The NY landing page keeps the launcher clear of its hero form on every screen size.
+    const nyPage = window.location.pathname === "/new-york-asbestos-removal";
+    if (!nyPage && !window.matchMedia("(max-width: 767px)").matches) return;
     const check = () => setPastHero(window.scrollY > window.innerHeight * 0.6);
     check();
     window.addEventListener("scroll", check, { passive: true });
@@ -179,7 +190,9 @@ export function ChatBubbleWidget() {
       const t1 = setTimeout(() => setPulse(true), 1200);
       // Give people time to read the page first; on phones only the bubble pulses (no popup over the hero).
       const isPhone = window.matchMedia("(max-width: 767px)").matches;
-      const t2 = isPhone ? undefined : setTimeout(() => setShowGreeting(true), 12000);
+      // The NY landing page keeps chat minimized: no automatic popup over the estimate form.
+      const quietPage = window.location.pathname === "/new-york-asbestos-removal";
+      const t2 = isPhone || quietPage ? undefined : setTimeout(() => setShowGreeting(true), 12000);
       return () => { clearTimeout(t1); clearTimeout(t2); };
     }
   }, []);
@@ -223,11 +236,12 @@ export function ChatBubbleWidget() {
 
   if (!mounted || excluded || sessionState === "submitted") return null;
   if (!pastHero && !panelOpen) return null;
+  if (nyFormVisible && !panelOpen) return null;
 
   return (
     <div
       ref={containerRef}
-      className="fixed z-[55] bottom-6 right-6 max-sm:bottom-24 max-sm:right-4 flex flex-col items-end gap-3"
+      className="chat-widget fixed z-[55] bottom-6 right-6 max-sm:bottom-24 max-sm:right-4 flex flex-col items-end gap-3"
     >
       {/* Greeting tooltip */}
       {showGreeting && !panelOpen && (

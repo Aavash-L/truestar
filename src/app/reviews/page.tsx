@@ -4,7 +4,6 @@ import { Star } from "lucide-react";
 import { reviews } from "@/data/reviews";
 import { siteConfig } from "@/data/siteConfig";
 import { ReviewCard } from "@/components/ui/ReviewCard";
-import { buildReviewsSchema } from "@/lib/schema";
 
 export const metadata: Metadata = {
   title: "Customer Reviews | True Star Contracting LLC",
@@ -14,12 +13,8 @@ export const metadata: Metadata = {
 };
 
 export default function ReviewsPage() {
-  const reviewSchema = buildReviewsSchema(reviews);
-
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(reviewSchema) }} />
-
       <section className="bg-[var(--ink)] py-16 lg:py-24">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <h1 className="font-display font-extrabold text-white mb-4" style={{ fontSize: "clamp(2.5rem, 5vw, 4rem)" }}>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { towns } from "@/data/towns";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
+import { StateSwitcher } from "@/components/StateSwitcher";
 
 export const metadata: Metadata = {
   title: "Service Areas | North Jersey Demolition & Asbestos Removal",
@@ -18,6 +19,7 @@ export default function ServiceAreasPage() {
       {/* Hero */}
       <section className="bg-[var(--ink)] py-16 lg:py-24">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="mb-8"><StateSwitcher current="nj" /></div>
           <Breadcrumbs crumbs={[{ label: "Service Areas" }]} />
           <h1
             className="font-display font-extrabold text-white mt-4 mb-4 text-balance"

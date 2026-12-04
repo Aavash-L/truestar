@@ -2,12 +2,25 @@ import { siteConfig } from "@/data/siteConfig";
 import { towns } from "@/data/towns";
 import type { Service, SubService } from "@/data/services";
 import type { Town } from "@/data/towns";
-import type { Review } from "@/data/reviews";
+import { newYork } from "@/data/newYork";
+
+const BUSINESS_ID = `${siteConfig.url}/#business`;
+
+/** NJ counties come from the town pages we actually serve; NY counties join only once the NY page is published. */
+const NJ_COUNTIES = [...new Set(towns.map((t) => t.county))];
+export function businessAreaServed() {
+  return [
+    ...NJ_COUNTIES.map((c) => ({ "@type": "AdministrativeArea", name: `${c} County, New Jersey` })),
+    ...(newYork.published ? newYork.counties.map((c) => ({ "@type": "AdministrativeArea", name: `${c.name} County, New York` })) : []),
+  ];
+}
+const providerRef = { "@type": "LocalBusiness", "@id": BUSINESS_ID, name: siteConfig.name, url: siteConfig.url };
 
 export function buildLocalBusinessSchema() {
   return {
     "@context": "https://schema.org",
     "@type": "LocalBusiness",
+    "@id": BUSINESS_ID,
     name: siteConfig.name,
     url: siteConfig.url,
     telephone: siteConfig.phone.raw,
@@ -32,31 +45,9 @@ export function buildLocalBusinessSchema() {
       closes: h.close,
     })),
     priceRange: siteConfig.priceRange,
-    aggregateRating: {
-      "@type": "AggregateRating",
-      ratingValue: siteConfig.stats.googleRating,
-      reviewCount: siteConfig.stats.googleReviewCount,
-      bestRating: 5,
-      worstRating: 1,
-    },
-    areaServed: towns.map((t) => ({
-      "@type": "Place",
-      name: `${t.name}, NJ`,
-      geo: {
-        "@type": "GeoCoordinates",
-        latitude: t.lat,
-        longitude: t.lng,
-      },
-    })),
-    serviceArea: {
-      "@type": "GeoCircle",
-      geoMidpoint: {
-        "@type": "GeoCoordinates",
-        latitude: siteConfig.geo.lat,
-        longitude: siteConfig.geo.lng,
-      },
-      geoRadius: "48280", // 30 miles in meters
-    },
+    // No aggregateRating: the 5.0 / 48 figure comes from Google reviews, and Google doesn't allow a
+    // business to mark up reviews collected on another site. The rating stays visible on the page.
+    areaServed: businessAreaServed(),
     hasOfferCatalog: {
       "@type": "OfferCatalog",
       name: "Contracting Services",
@@ -93,12 +84,7 @@ export function buildServiceSchema(service: Service, town?: Town) {
     "@type": "Service",
     name: service.name,
     serviceType: service.name,
-    provider: {
-      "@type": "LocalBusiness",
-      name: siteConfig.name,
-      telephone: siteConfig.phone.raw,
-      url: siteConfig.url,
-    },
+    provider: providerRef,
     areaServed: town
       ? {
           "@type": "Place",
@@ -112,15 +98,7 @@ export function buildServiceSchema(service: Service, town?: Town) {
             postalCode: town.zipCodes.join(", "),
           }),
         }
-      : {
-          "@type": "GeoCircle",
-          geoMidpoint: {
-            "@type": "GeoCoordinates",
-            latitude: siteConfig.geo.lat,
-            longitude: siteConfig.geo.lng,
-          },
-          geoRadius: "48280",
-        },
+      : businessAreaServed(),
     description: service.shortDescription,
     url: town
       ? `${siteConfig.url}/service-areas/${town.slug}/${service.slug}`
@@ -143,45 +121,13 @@ export function buildFaqSchema(faqs: { question: string; answer: string }[]) {
   };
 }
 
-export function buildReviewsSchema(reviews: Review[]) {
-  return {
-    "@context": "https://schema.org",
-    "@type": "LocalBusiness",
-    name: siteConfig.name,
-    aggregateRating: {
-      "@type": "AggregateRating",
-      ratingValue: siteConfig.stats.googleRating,
-      reviewCount: siteConfig.stats.googleReviewCount,
-      bestRating: 5,
-      worstRating: 1,
-    },
-    review: reviews.map((r) => ({
-      "@type": "Review",
-      author: { "@type": "Person", name: r.author },
-      datePublished: r.date,
-      reviewRating: {
-        "@type": "Rating",
-        ratingValue: r.rating,
-        bestRating: 5,
-        worstRating: 1,
-      },
-      reviewBody: r.body,
-    })),
-  };
-}
-
 export function buildSubServiceSchema(sub: SubService) {
   return {
     "@context": "https://schema.org",
     "@type": "Service",
     name: sub.name,
     serviceType: sub.name,
-    provider: {
-      "@type": "LocalBusiness",
-      name: siteConfig.name,
-      telephone: siteConfig.phone.raw,
-      url: siteConfig.url,
-    },
+    provider: providerRef,
     description: sub.longDescription,
     areaServed: towns.map((t) => ({
       "@type": "Place",

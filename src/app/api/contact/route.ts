@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { Resend } from "resend";
+import { sendEmail, sendFailure } from "@/lib/email";
 import { clientIp, escapeHtml, forbidden, NAME_RE, PHONE_RE, rateLimit, sameOrigin, tooMany, verifyRecaptcha } from "@/lib/security";
 
 const ROUTE = "contact";
 const schema = z.object({
-  name: z.string().trim().min(2).max(80).regex(NAME_RE),
+  name: z.string().trim().min(2).max(80).regex(NAME_RE, "Enter your name using letters only"),
   phone: z.string().trim().regex(PHONE_RE),
   email: z.string().trim().max(120).email(),
   service: z.string().min(1).max(60),
@@ -44,16 +44,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Failed verification" }, { status: 400 });
   }
 
-  const apiKey = process.env.RESEND_API_KEY;
   const fromEmail = process.env.CONTACT_FROM_EMAIL ?? "noreply@truestarcontracting.com";
   const toEmail = process.env.CONTACT_TO_EMAIL ?? "info@truestarcontracting.com";
 
-  if (!apiKey) {
-    // In dev without env vars, log and return success
-    return NextResponse.json({ success: true });
-  }
-
-  const resend = new Resend(apiKey);
   const service = serviceLabels[body.service] ?? body.service;
   const e = Object.fromEntries(Object.entries({ ...body, service }).map(([k, v]) => [k, escapeHtml(v)])) as Record<string, string>;
   const timestamp = new Date().toLocaleString("en-US", { timeZone: "America/New_York" });
@@ -87,19 +80,17 @@ export async function POST(req: NextRequest) {
     `Submitted: ${timestamp} ET`,
   ].join("\n");
 
-  try {
-    await resend.emails.send({
+  const sent = await sendEmail({
       from: fromEmail,
       to: [toEmail],
       replyTo: body.email,
       subject,
       html,
       text,
-    });
-
-    return NextResponse.json({ success: true });
-  } catch (err) {
-    console.error("[Resend error]", err);
-    return NextResponse.json({ error: "Failed to send email" }, { status: 500 });
+  }, "contact");
+  if (!sent.ok) {
+    const f = sendFailure(sent);
+    return NextResponse.json({ success: false, error: f.error }, { status: f.status });
   }
+  return NextResponse.json({ success: true });
 }

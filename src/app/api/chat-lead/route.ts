@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { Resend } from "resend";
+import { sendEmail, sendFailure } from "@/lib/email";
 import { clientIp, escapeHtml, forbidden, NAME_RE, PHONE_RE, rateLimit, sameOrigin, tooMany, verifyRecaptcha } from "@/lib/security";
 
 const ROUTE = "chat";
 const schema = z.object({
-  name: z.string().trim().min(2, "Name required").max(80).regex(NAME_RE),
+  name: z.string().trim().min(2, "Name required").max(80).regex(NAME_RE, "Enter your name using letters only"),
   phone: z.string().trim().regex(PHONE_RE, "Valid phone required"),
   message: z.string().trim().min(1, "Message required").max(2000),
   consent: z.boolean(),
@@ -27,15 +27,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "Invalid form data" }, { status: 400 });
   }
 
-  const apiKey = process.env.RESEND_API_KEY;
   const fromEmail = process.env.CONTACT_FROM_EMAIL ?? "noreply@truestarcontracting.com";
   const toEmail = process.env.CONTACT_TO_EMAIL ?? "info@truestarcontracting.com";
 
-  if (!apiKey) {
-    return NextResponse.json({ ok: true });
-  }
-
-  const resend = new Resend(apiKey);
   const timestamp = new Date().toLocaleString("en-US", { timeZone: "America/New_York" });
   const ua = (req.headers.get("user-agent") ?? "unknown").slice(0, 120);
   const subject = `Chat widget lead: ${body.name} — ${body.phone}`;
@@ -63,17 +57,16 @@ export async function POST(req: NextRequest) {
     `User Agent: ${ua}`,
   ].join("\n");
 
-  try {
-    await resend.emails.send({
+  const sent = await sendEmail({
       from: fromEmail,
       to: [toEmail],
       subject,
       html,
       text,
-    });
-    return NextResponse.json({ ok: true });
-  } catch (err) {
-    console.error("[Resend error — chat-lead]", err);
-    return NextResponse.json({ ok: false, error: "Failed to send" }, { status: 500 });
+  }, "chat-lead");
+  if (!sent.ok) {
+    const f = sendFailure(sent);
+    return NextResponse.json({ ok: false, error: f.error }, { status: f.status });
   }
+  return NextResponse.json({ ok: true });
 }

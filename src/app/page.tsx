@@ -12,6 +12,7 @@ import { ReviewCard } from "@/components/ui/ReviewCard";
 import { buildFaqSchema } from "@/lib/schema";
 import Image from "next/image";
 import { LicenseTicker } from "@/components/home/LicenseTicker";
+import { NewYorkBanner } from "@/components/home/NewYorkBanner";
 import { ProcessSteps } from "@/components/home/ProcessSteps";
 import { BeforeAfterSlider } from "@/components/ui/BeforeAfterSlider";
 import { servicePhotos } from "@/data/servicePhotos";
@@ -142,6 +143,7 @@ export default function HomePage() {
 
       {/* ── CREDENTIALS TICKER ───────────────────────────────────────────── */}
       <LicenseTicker />
+      <NewYorkBanner />
 
       {/* ── SERVICES ─────────────────────────────────────────────────────── */}
       <section className="bg-[var(--paper)] py-20">

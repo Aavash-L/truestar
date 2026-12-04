@@ -28,3 +28,7 @@ public/robots.txt
 
 # vercel
 .vercel
+
+# local tooling
+AGENTS.md
+*.tsbuildinfo

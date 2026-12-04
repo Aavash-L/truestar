@@ -219,3 +219,64 @@ body {
   main a.inline-flex, footer a, footer button { min-height: 44px; display: inline-flex; align-items: center; }
   main p > a:only-child { display: inline-flex; min-height: 44px; align-items: center; }
 }
+
+/* ─── NY hero backdrop (original CSS motion) ─────────────────────────────── */
+.ny-backdrop { overflow: hidden; }
+.ny-photo { opacity: .75; animation: ny-drift 26s ease-in-out infinite alternate; transform-origin: 70% 40%; }
+@keyframes ny-drift { from { transform: scale(1.04); } to { transform: scale(1.12) translate(-1.5%, -1%); } }
+
+/* Blueprint grid: fine and major lines, masked so it fades toward the edges. */
+.ny-grid {
+  background-image:
+    linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px),
+    linear-gradient(rgba(220,38,38,.10) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(220,38,38,.10) 1px, transparent 1px);
+  background-size: 32px 32px, 32px 32px, 160px 160px, 160px 160px;
+  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 30% 45%, #000 20%, transparent 75%);
+          mask-image: radial-gradient(ellipse 70% 60% at 30% 45%, #000 20%, transparent 75%);
+  animation: ny-grid-pan 40s linear infinite;
+}
+@keyframes ny-grid-pan { to { background-position: 160px 80px, 160px 80px, 160px 80px, 160px 80px; } }
+
+/* Laser level: a thin red line with a soft halo, sweeping down and fading at each end. */
+.ny-laser {
+  top: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(220,38,38,.0) 5%, rgba(239,68,68,.9) 35%, rgba(254,202,202,1) 50%, rgba(239,68,68,.9) 65%, transparent 95%);
+  box-shadow: 0 0 18px 2px rgba(220,38,38,.55), 0 0 60px 8px rgba(220,38,38,.18);
+  animation: ny-laser 9s cubic-bezier(.45,0,.55,1) infinite;
+}
+@keyframes ny-laser {
+  0% { transform: translateY(-10px); opacity: 0; }
+  10% { opacity: 1; }
+  80% { opacity: .9; }
+  100% { transform: translateY(var(--ny-hero-h, 720px)); opacity: 0; }
+}
+
+/* Soft red glow that slowly breathes behind the form side. */
+.ny-glow {
+  right: -10%; top: 10%; width: 60vw; height: 60vw; max-width: 820px; max-height: 820px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(220,38,38,.28), rgba(220,38,38,.08) 45%, transparent 70%);
+  filter: blur(20px);
+  animation: ny-breathe 10s ease-in-out infinite alternate;
+}
+@keyframes ny-breathe { from { opacity: .55; transform: scale(.94); } to { opacity: 1; transform: scale(1.05); } }
+
+/* Phones: keep the laser and glow, drop the panning grid and photo zoom (less GPU work). */
+@media (max-width: 767px) {
+  .ny-grid { animation: none; opacity: .7; }
+  .ny-photo { animation: none; }
+  .ny-glow { width: 120vw; height: 120vw; right: -50%; top: 30%; }
+  .ny-laser { animation-duration: 11s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ny-photo, .ny-grid, .ny-laser, .ny-glow { animation: none !important; }
+  .ny-laser { display: none; }
+}
+
+/* Chat stays out of the way while the mobile menu is open or a visitor is filling in a form. */
+html[data-menu-open] .chat-widget,
+html[data-form-active] .chat-widget { display: none !important; }
+
+/* The sticky Call/Estimate bar would cover the bottom of the open mobile menu; the menu has both actions. */
+html[data-menu-open] .sticky-mobile-bar { display: none !important; }

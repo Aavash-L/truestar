@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { EstimateLink } from "@/components/EstimateLink";
+import { newYork, showNyLinks } from "@/data/newYork";
 import Image from "next/image";
 import { Phone, Mail, MapPin, Clock } from "lucide-react";
 import { siteConfig } from "@/data/siteConfig";
@@ -62,10 +64,13 @@ export function Footer() {
                   </Link>
                 </li>
               ))}
+              {showNyLinks && (
+                <li><Link href={newYork.path} className="text-[var(--muted)] hover:text-white transition-colors text-sm">Asbestos Removal, New York</Link></li>
+              )}
               <li>
-                <Link href="/estimate" className="text-[var(--brand-red)] hover:text-red-400 transition-colors text-sm font-semibold">
+                <EstimateLink className="text-[var(--brand-red)] hover:text-red-400 transition-colors text-sm font-semibold">
                   Get a Free Estimate →
-                </Link>
+                </EstimateLink>
               </li>
             </ul>
           </div>
@@ -138,7 +143,7 @@ export function Footer() {
           <div className="flex items-center gap-4 text-xs text-[var(--muted)]">
             <Link href="/contact" className="hover:text-white transition-colors">Contact</Link>
             <Link href="/about" className="hover:text-white transition-colors">About</Link>
-            <Link href="/estimate" className="hover:text-white transition-colors">Free Estimate</Link>
+            <EstimateLink className="hover:text-white transition-colors">Free Estimate</EstimateLink>
             <Link href="/privacy" className="hover:text-white transition-colors">Privacy</Link>
             <Link href="/terms" className="hover:text-white transition-colors">Terms</Link>
             <a
